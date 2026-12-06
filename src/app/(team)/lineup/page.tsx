@@ -31,6 +31,7 @@ import type { ImageTransform, LineupRecommendResponse, PlayerPosition } from '@/
 import { WEEKDAY_LABELS } from '@/lib/calendar-utils';
 import { cn } from '@/lib/cn';
 import {
+  BarChart3,
   ChevronDown,
   Clock,
   Download,
@@ -39,7 +40,6 @@ import {
   Loader2,
   RotateCcw,
   Save,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -88,11 +88,9 @@ const DEFAULT_TRANSFORM: ImageTransform = { scale: 1, positionX: 0, positionY: 0
 
 export default function LineupPage() {
   const previewRef = useRef<HTMLDivElement>(null);
-  const [previewScale, setPreviewScale] = useState<number>(() => {
-    if (typeof window === 'undefined') return 0.5;
-    if (window.innerWidth >= 768) return 0.5;
-    return Math.min((window.innerWidth - 32) / 1080, 0.5);
-  });
+  // 서버 HTML과 첫 렌더가 같도록 0.5로 시작하고, 마운트 직후 화면 너비에 맞춘다.
+  // (초기값에서 window를 읽으면 하이드레이션 때 서버 값(0.5)이 남아 모바일에서 미리보기가 잘린다)
+  const [previewScale, setPreviewScale] = useState(0.5);
 
   useEffect(() => {
     const update = () => {
@@ -100,11 +98,15 @@ export default function LineupPage() {
         setPreviewScale(0.5);
         return;
       }
-      const usable = window.innerWidth - 32;
+      // .page-container 좌우 여백 20px × 2
+      const usable = window.innerWidth - 40;
       setPreviewScale(Math.min(usable / 1080, 0.5));
     };
+    update();
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    return () => {
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -401,30 +403,27 @@ export default function LineupPage() {
                   disabled={lineupMutation.isPending}
                   className={cn(
                     'w-full cursor-pointer',
-                    'bg-gradient-to-r from-violet-600 to-purple-600',
-                    'hover:from-violet-500 hover:to-purple-500',
-                    'transition-all duration-200 text-white font-semibold',
-                    'shadow-[0_4px_16px_rgba(139,92,246,0.3)]',
-                    'hover:shadow-[0_4px_24px_rgba(139,92,246,0.4)]',
+                    'border border-red-500/40 bg-red-500/10 hover:bg-red-500/20',
+                    'transition-colors duration-200 text-white font-semibold',
                   )}
                   size="lg"
                 >
                   {lineupMutation.isPending ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      AI 분석 중...
+                      기록 분석 중…
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      AI 라인업 추천
+                      <BarChart3 className="w-4 h-4 mr-2 text-red-400" />
+                      기록으로 라인업 추천
                     </>
                   )}
                 </Button>
 
                 {lineupMutation.isError && (
                   <p className="mt-2 text-xs text-red-400">
-                    {lineupMutation.error?.message || 'AI 추천에 실패했습니다.'}
+                    {lineupMutation.error?.message || '추천을 불러오지 못했습니다.'}
                   </p>
                 )}
 
@@ -439,14 +438,14 @@ export default function LineupPage() {
                       className={cn(
                         'flex items-center justify-between w-full px-4 py-2.5',
                         'rounded-md text-sm font-medium',
-                        'bg-violet-500/10 border border-violet-500/20',
-                        'hover:bg-violet-500/15 transition-colors duration-200',
-                        'text-violet-300 cursor-pointer',
+                        'bg-white/[0.04] border border-white/10',
+                        'hover:bg-white/[0.07] transition-colors duration-200',
+                        'text-white/80 cursor-pointer',
                       )}
                     >
                       <span className="flex items-center gap-2">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        AI 추천 이유 ({aiReasoning.seasonUsed} 시즌 기준)
+                        <BarChart3 className="w-3.5 h-3.5 text-red-400" />
+                        추천 이유 ({aiReasoning.seasonUsed} 시즌 기준)
                       </span>
                       <ChevronDown
                         className={cn(
@@ -472,7 +471,7 @@ export default function LineupPage() {
                               key={player.battingOrder}
                               className="flex gap-2 text-xs"
                             >
-                              <span className="text-violet-400 font-mono font-bold shrink-0">
+                              <span className="text-red-400 font-bold tabular-nums shrink-0">
                                 {player.battingOrder}번
                               </span>
                               <span className="text-gray-500">
@@ -481,7 +480,7 @@ export default function LineupPage() {
                             </div>
                           ))}
                           <div className="flex gap-2 text-xs pt-2 border-t border-white/[0.06]">
-                            <span className="text-violet-400 font-mono font-bold shrink-0">
+                            <span className="text-red-400 font-bold tabular-nums shrink-0">
                               SP
                             </span>
                             <span className="text-gray-500">
@@ -728,7 +727,7 @@ export default function LineupPage() {
                     />
                     <Button
                       size="sm"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer h-9"
+                      className="bg-red-500 hover:bg-red-600 text-white cursor-pointer h-9"
                       onClick={handleSaveLineup}
                     >
                       확인
@@ -747,9 +746,9 @@ export default function LineupPage() {
                     <Button
                       className={cn(
                         'flex-1 cursor-pointer',
-                        'bg-emerald-600/20 border border-emerald-500/30',
-                        'hover:bg-emerald-600/30',
-                        'transition-colors duration-200 text-emerald-400',
+                        'bg-white/[0.04] border border-white/10',
+                        'hover:bg-white/[0.08]',
+                        'transition-colors duration-200 text-white/80',
                       )}
                       variant="outline"
                       onClick={() => setSaveDialogOpen(true)}
@@ -765,9 +764,9 @@ export default function LineupPage() {
                         <Button
                           className={cn(
                             'flex-1 cursor-pointer',
-                            'bg-blue-600/20 border border-blue-500/30',
-                            'hover:bg-blue-600/30',
-                            'transition-colors duration-200 text-blue-400',
+                            'bg-white/[0.04] border border-white/10',
+                            'hover:bg-white/[0.08]',
+                            'transition-colors duration-200 text-white/80',
                           )}
                           variant="outline"
                           disabled={isExporting}
@@ -775,7 +774,7 @@ export default function LineupPage() {
                           <FolderOpen className="w-4 h-4 mr-2" />
                           불러오기
                           {storageLoaded && savedLineups.length > 0 && (
-                            <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-sm bg-blue-500/20 text-blue-300">
+                            <span className="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-sm bg-red-500/20 text-red-300">
                               {savedLineups.length}
                             </span>
                           )}

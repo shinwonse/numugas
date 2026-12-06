@@ -1,5 +1,6 @@
 'use client';
 
+import { MeshGradientBackground } from '@/components/mesh-gradient-background';
 import { PageHeader } from '@/components/page-header';
 import { cn } from '@/lib/cn';
 import {
@@ -90,25 +91,16 @@ export default function AdminPage() {
 
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-black text-white flex items-center justify-center px-4">
-        <div className="w-full max-w-sm">
-          <div
-            className={cn(
-              'rounded-lg p-8',
-              'bg-white/5 backdrop-blur-xl',
-              'border border-white/10',
-            )}
-          >
-            <div className="flex flex-col items-center mb-8">
-              <div className="w-14 h-14 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-4">
-                <Shield className="w-7 h-7 text-red-400" />
-              </div>
-              <h1 className="text-xl font-bold">관리자 인증</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                관리자 키를 입력하세요
-              </p>
-            </div>
-
+      // 회계 장부 잠금 화면과 같은 구성: 제목 + 안내 + 입력
+      <div className="bg-under-nav relative min-h-screen overflow-hidden bg-[#050508]">
+        <MeshGradientBackground />
+        <main className="page-container relative z-10 pb-16 pt-[calc(5.5rem+env(safe-area-inset-top))] text-white">
+          <PageHeader title="데이터 관리" />
+          <div className="max-w-md rounded-lg border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl">
+            <p className="mb-4 flex items-center gap-2 text-sm text-white/70">
+              <Shield aria-hidden className="h-4 w-4 text-red-400" />
+              관리자 키를 입력하면 기록·일정을 다시 불러올 수 있어요.
+            </p>
             <form onSubmit={handleAuth}>
               <div className="relative mb-4">
                 <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
@@ -129,9 +121,7 @@ export default function AdminPage() {
                 />
               </div>
               {error && (
-                <p className="text-red-400 text-sm mb-4 text-center">
-                  {error}
-                </p>
+                <p className="text-red-400 text-sm mb-4 text-center">{error}</p>
               )}
               <button
                 type="submit"
@@ -145,135 +135,139 @@ export default function AdminPage() {
               </button>
             </form>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-black text-white pt-20 pb-16">
-      <div className="page-container">
-        {/* Header */}
-        <PageHeader title="데이터 관리" className="mb-12" />
+    <div className="bg-under-nav relative min-h-screen overflow-hidden bg-[#050508]">
+      <MeshGradientBackground />
+      <main className="relative z-10 pb-16 pt-[calc(5.5rem+env(safe-area-inset-top))] text-white">
+        <div className="page-container">
+          {/* Header */}
+          <PageHeader title="데이터 관리" className="mb-12" />
 
-        {/* 전체 갱신 */}
-        <button
-          onClick={() => handleRefresh()}
-          disabled={isLoading}
-          className={cn(
-            'w-full mb-6 p-5 rounded-lg font-medium',
-            'bg-gradient-to-r from-red-500 to-red-600',
-            'hover:from-red-600 hover:to-red-700',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
-            'transition-all duration-200',
-            'flex items-center justify-center gap-3',
-          )}
-        >
-          {isLoading && loadingTargets.size === TARGETS.length ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              전체 갱신 중...
-            </>
-          ) : (
-            <>
-              <RefreshCw className="w-5 h-5" />
-              전체 데이터 갱신
-            </>
-          )}
-        </button>
-
-        {/* 개별 타겟 */}
-        <div className="grid grid-cols-2 gap-3 mb-8">
-          {TARGETS.map((target) => {
-            const result = results?.[target.key];
-            const isTargetLoading = loadingTargets.has(target.key);
-
-            return (
-              <button
-                key={target.key}
-                onClick={() => handleRefresh([target.key])}
-                disabled={isLoading}
-                className={cn(
-                  'p-4 rounded-md text-left',
-                  'bg-white/5 border border-white/10',
-                  'hover:bg-white/10 hover:border-white/20',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'transition-all duration-200',
-                  result?.success && 'border-green-500/30 bg-green-500/5',
-                  result && !result.success && 'border-red-500/30 bg-red-500/5',
-                )}
-              >
-                <div className="flex items-center justify-end mb-2">
-                  {isTargetLoading && (
-                    <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
-                  )}
-                  {result?.success && (
-                    <CheckCircle2 className="w-4 h-4 text-green-400" />
-                  )}
-                  {result && !result.success && (
-                    <XCircle className="w-4 h-4 text-red-400" />
-                  )}
-                </div>
-                <p className="text-sm font-medium">{target.label}</p>
-                {result && (
-                  <p
-                    className={cn(
-                      'text-xs mt-1',
-                      result.success ? 'text-green-400' : 'text-red-400',
-                    )}
-                  >
-                    {result.message}
-                  </p>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 결과 */}
-        {results && (
-          <div
+          {/* 전체 갱신 */}
+          <button
+            onClick={() => handleRefresh()}
+            disabled={isLoading}
             className={cn(
-              'rounded-md p-4',
-              'bg-white/5 border border-white/10',
+              'w-full mb-6 p-5 rounded-lg font-medium',
+              'bg-gradient-to-r from-red-500 to-red-600',
+              'hover:from-red-600 hover:to-red-700',
+              'disabled:opacity-50 disabled:cursor-not-allowed',
+              'transition-all duration-200',
+              'flex items-center justify-center gap-3',
             )}
           >
-            <h3 className="text-sm font-medium text-gray-400 mb-3">
-              갱신 결과
-            </h3>
-            <div className="space-y-2">
-              {Object.entries(results).map(([key, result]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between text-sm"
+            {isLoading && loadingTargets.size === TARGETS.length ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                전체 갱신 중...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-5 h-5" />
+                전체 데이터 갱신
+              </>
+            )}
+          </button>
+
+          {/* 개별 타겟 */}
+          <div className="grid grid-cols-2 gap-3 mb-8">
+            {TARGETS.map((target) => {
+              const result = results?.[target.key];
+              const isTargetLoading = loadingTargets.has(target.key);
+
+              return (
+                <button
+                  key={target.key}
+                  onClick={() => handleRefresh([target.key])}
+                  disabled={isLoading}
+                  className={cn(
+                    'p-4 rounded-md text-left',
+                    'bg-white/5 border border-white/10',
+                    'hover:bg-white/10 hover:border-white/20',
+                    'disabled:opacity-50 disabled:cursor-not-allowed',
+                    'transition-all duration-200',
+                    result?.success && 'border-green-500/30 bg-green-500/5',
+                    result &&
+                      !result.success &&
+                      'border-red-500/30 bg-red-500/5',
+                  )}
                 >
-                  <span className="text-gray-300">
-                    {TARGETS.find((t) => t.key === key)?.label ?? key}
-                  </span>
-                  <span
-                    className={
-                      result.success ? 'text-green-400' : 'text-red-400'
-                    }
+                  <div className="flex items-center justify-end mb-2">
+                    {isTargetLoading && (
+                      <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                    )}
+                    {result?.success && (
+                      <CheckCircle2 className="w-4 h-4 text-green-400" />
+                    )}
+                    {result && !result.success && (
+                      <XCircle className="w-4 h-4 text-red-400" />
+                    )}
+                  </div>
+                  <p className="text-sm font-medium">{target.label}</p>
+                  {result && (
+                    <p
+                      className={cn(
+                        'text-xs mt-1',
+                        result.success ? 'text-green-400' : 'text-red-400',
+                      )}
+                    >
+                      {result.message}
+                    </p>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 결과 */}
+          {results && (
+            <div
+              className={cn(
+                'rounded-md p-4',
+                'bg-white/5 border border-white/10',
+              )}
+            >
+              <h3 className="text-sm font-medium text-gray-400 mb-3">
+                갱신 결과
+              </h3>
+              <div className="space-y-2">
+                {Object.entries(results).map(([key, result]) => (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between text-sm"
                   >
-                    {result.success ? '성공' : '실패'}
-                  </span>
+                    <span className="text-gray-300">
+                      {TARGETS.find((t) => t.key === key)?.label ?? key}
+                    </span>
+                    <span
+                      className={
+                        result.success ? 'text-green-400' : 'text-red-400'
+                      }
+                    >
+                      {result.success ? '성공' : '실패'}
+                    </span>
+                  </div>
+                ))}
+                <div className="border-t border-white/10 pt-2 mt-2 flex items-center justify-between text-sm">
+                  <span className="text-gray-400">캐시 갱신</span>
+                  <span className="text-green-400">/, /players, /calendar</span>
                 </div>
-              ))}
-              <div className="border-t border-white/10 pt-2 mt-2 flex items-center justify-between text-sm">
-                <span className="text-gray-400">캐시 갱신</span>
-                <span className="text-green-400">/, /players, /calendar</span>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {error && !results && (
-          <div className="rounded-md p-4 bg-red-500/10 border border-red-500/20 text-center">
-            <p className="text-red-400 text-sm">{error}</p>
-          </div>
-        )}
-
-      </div>
-    </main>
+          {error && !results && (
+            <div className="rounded-md p-4 bg-red-500/10 border border-red-500/20 text-center">
+              <p className="text-red-400 text-sm">{error}</p>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
