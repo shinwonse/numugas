@@ -14,8 +14,8 @@ import type { CalendarItem } from '@/types/calendar';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { CalendarAgenda } from './calendar-agenda';
 import { useCalendarAdmin } from './calendar-admin';
-
 
 const navButton = cn(
   'flex h-11 w-11 items-center justify-center rounded-md',
@@ -24,6 +24,25 @@ const navButton = cn(
 );
 
 const NO_ITEMS: CalendarItem[] = [];
+
+/**
+ * 마지막으로 누른 월 이동 방향. 새 달은 key로 다시 마운트되므로 컴포넌트 밖에 두어
+ * 새 달력이 어느 쪽에서 밀려 들어올지 알 수 있게 한다.
+ */
+let lastDirection: -1 | 0 | 1 = 0;
+
+/** 이 달 경기 결과 합계 */
+function monthRecord(items: CalendarItem[]) {
+  const record = { games: 0, win: 0, lose: 0, draw: 0 };
+  for (const item of items) {
+    if (item.kind !== 'game') continue;
+    record.games += 1;
+    if (item.result === '승') record.win += 1;
+    else if (item.result === '패') record.lose += 1;
+    else if (item.result === '무') record.draw += 1;
+  }
+  return record;
+}
 
 /**
  * 월간 캘린더.
@@ -72,43 +91,104 @@ export function CalendarView({
     setTodayKey(todayKstKey());
   }, []);
 
+  // 마운트 시점의 방향으로 한 번만 밀려 들어오고, 다음 마운트(첫 진입 등)는 그냥 나타난다
+  const [direction] = useState(() => lastDirection);
+  useEffect(() => {
+    lastDirection = 0;
+  }, []);
+
+  const record = monthRecord(shownItems);
+  const thisMonth = todayKey
+    ? { year: Number(todayKey.slice(0, 4)), month: Number(todayKey.slice(5, 7)) }
+    : null;
+  const isThisMonth =
+    thisMonth !== null && thisMonth.year === shown.year && thisMonth.month === shown.month;
+
+  const goTo = (target: { year: number; month: number }, dir: -1 | 1) => {
+    lastDirection = dir;
+    setPendingMonth(target);
+  };
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Link
-          href={`/calendar/${formatMonthParam(prev.year, prev.month)}`}
-          scroll={false}
-          onClick={() => {
-            setPendingMonth(prev);
-          }}
-          className={navButton}
-          aria-label="이전 달"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Link>
-        <h2 className="flex items-center gap-2 text-xl md:text-2xl font-bold tabular-nums">
-          {shown.year}년 {shown.month}월
-          {pendingMonth && (
-            <Loader2
-              className="h-4 w-4 animate-spin text-white/40"
-              aria-label="일정을 불러오는 중"
-            />
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="flex items-center gap-2 text-2xl font-black tabular-nums md:text-3xl">
+            {shown.year}년 {shown.month}월
+            {pendingMonth && (
+              <Loader2
+                className="h-4 w-4 animate-spin text-white/40"
+                aria-label="일정을 불러오는 중"
+              />
+            )}
+          </h2>
+          {/* 이 달 경기 전적: 결과가 들어온 경기만 승·무·패로 센다 */}
+          <p className="mt-1 h-5 text-sm tabular-nums text-white/60">
+            {!pendingMonth && record.games > 0 && (
+              <>
+                {record.games}경기
+                {record.win + record.lose + record.draw > 0 && (
+                  <>
+                    {' · '}
+                    <span className="font-semibold text-red-400">{record.win}승</span>{' '}
+                    {record.draw}무 {record.lose}패
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {thisMonth && !isThisMonth && (
+            <Link
+              href={`/calendar/${formatMonthParam(thisMonth.year, thisMonth.month)}`}
+              scroll={false}
+              onClick={() => {
+                const ahead =
+                  thisMonth.year * 12 + thisMonth.month > shown.year * 12 + shown.month;
+                goTo(thisMonth, ahead ? 1 : -1);
+              }}
+              className="flex h-11 items-center rounded-md border border-white/10 bg-white/5 px-4 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              오늘
+            </Link>
           )}
-        </h2>
-        <Link
-          href={`/calendar/${formatMonthParam(next.year, next.month)}`}
-          scroll={false}
-          onClick={() => {
-            setPendingMonth(next);
-          }}
-          className={navButton}
-          aria-label="다음 달"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </Link>
+          <Link
+            href={`/calendar/${formatMonthParam(prev.year, prev.month)}`}
+            scroll={false}
+            onClick={() => {
+              goTo(prev, -1);
+            }}
+            className={navButton}
+            aria-label="이전 달"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Link>
+          <Link
+            href={`/calendar/${formatMonthParam(next.year, next.month)}`}
+            scroll={false}
+            onClick={() => {
+              goTo(next, 1);
+            }}
+            className={navButton}
+            aria-label="다음 달"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Link>
+        </div>
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-xl overflow-hidden">
+      <div
+        className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-xl overflow-hidden"
+        style={
+          direction === 0
+            ? undefined
+            : ({
+                '--slide-from': `${String(direction * 32)}px`,
+                animation: 'month-slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
+              } as React.CSSProperties)
+        }
+      >
         <div className="grid grid-cols-7 border-b border-white/10">
           {WEEKDAY_LABELS.map((day, i) => (
             <div
@@ -195,6 +275,11 @@ export function CalendarView({
           </div>
         ))}
       </div>
+
+      {/* 모바일은 칸이 좁아 일정 제목이 잘리므로 아래에 목록으로 다시 보여준다 */}
+      <section aria-label="이 달 일정" className="md:hidden">
+        {!pendingMonth && <CalendarAgenda items={shownItems} todayKey={todayKey} />}
+      </section>
     </div>
   );
 }
