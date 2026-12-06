@@ -3,7 +3,6 @@
 import { cn } from '@/lib/cn';
 import { TEAM_HISTORY } from '@/data/history';
 import { useIntersectionObserver } from '@/hooks/use-intersection-observer';
-import { useEffect, useRef } from 'react';
 
 function TimelineYear({
   item,
@@ -33,15 +32,17 @@ function TimelineYear({
           className={cn(
             'absolute left-6 md:left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2',
             'z-10 w-4 h-4 rounded-full',
-            'border-2 border-red-500 transition-[background-color,box-shadow] duration-500',
-            // 스크롤해서 지나온 해는 붉게 채워진다
-            isInView ? 'bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.6)]' : 'bg-black',
+            'border-2 border-red-500',
+            yearIndex === 0
+              ? 'bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.8)]'
+              : 'bg-black',
           )}
         />
         <div
           className={cn(
             'pl-14 md:pl-[calc(50%+1.5rem)]',
-            'text-4xl md:text-5xl font-black tabular-nums tracking-tight text-white',
+            'text-3xl md:text-4xl font-bold',
+            'bg-gradient-to-r from-red-400 to-red-600 bg-clip-text text-transparent',
           )}
         >
           {item.year}
@@ -69,7 +70,7 @@ function TimelineYear({
                 transform: isInView
                   ? 'translateX(0)'
                   : `translateX(${isLeft ? '-50px' : '50px'})`,
-                transition: `opacity 0.6s ease-out ${String(eventIndex * 0.1)}s, transform 0.6s ease-out ${String(eventIndex * 0.1)}s`,
+                transition: `opacity 0.6s ease-out ${eventIndex * 0.1}s, transform 0.6s ease-out ${eventIndex * 0.1}s`,
               }}
             >
               <div
@@ -83,7 +84,7 @@ function TimelineYear({
                 )}
               >
                 {event.month && (
-                  <span className="text-xs font-semibold text-red-400">
+                  <span className="text-xs font-medium text-red-400/80 tracking-wider uppercase">
                     {event.month}월
                   </span>
                 )}
@@ -104,54 +105,15 @@ function TimelineYear({
   );
 }
 
-/**
- * 화면 가운데가 연혁의 어디까지 내려왔는지(0~1). 상태 대신 스타일을 직접 바꿔
- * 스크롤마다 다시 그리지 않는다.
- */
-function useScrollProgress(target: React.RefObject<HTMLDivElement | null>, fill: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const el = target.current;
-    const bar = fill.current;
-    if (!el || !bar) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      bar.style.transform = 'scaleY(1)';
-      return;
-    }
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const rect = el.getBoundingClientRect();
-      const progress = (window.innerHeight / 2 - rect.top) / rect.height;
-      bar.style.transform = `scaleY(${String(Math.min(Math.max(progress, 0), 1))})`;
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [target, fill]);
-}
-
 export function HistoryTimeline() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const fillRef = useRef<HTMLDivElement>(null);
-  useScrollProgress(containerRef, fillRef);
-
   return (
-    <div ref={containerRef} className="relative">
-      {/* 바탕 선 + 스크롤한 만큼 위에서부터 붉게 차오르는 선 */}
-      <div aria-hidden className="absolute top-0 bottom-0 left-6 w-px bg-white/10 md:left-1/2" />
+    <div className="relative">
       <div
-        ref={fillRef}
-        aria-hidden
-        className="absolute top-0 bottom-0 left-6 w-px origin-top bg-red-500 md:left-1/2"
-        style={{ transform: 'scaleY(0)' }}
+        className={cn(
+          'absolute top-0 bottom-0 w-px',
+          'left-6 md:left-1/2',
+          'bg-gradient-to-b from-red-500/50 via-red-500/20 to-transparent',
+        )}
       />
 
       <div className="space-y-16 md:space-y-20">

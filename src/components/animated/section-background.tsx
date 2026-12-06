@@ -1,0 +1,50 @@
+interface SectionBackgroundProps {
+  variant?: 'lines' | 'gradient' | 'none';
+}
+
+export function SectionBackground({
+  variant = 'none',
+}: SectionBackgroundProps) {
+  if (variant === 'gradient') {
+    return (
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-red-950/10 via-transparent to-transparent"
+          style={{ animation: 'fade-in-only 1.5s ease-in-out forwards' }}
+        />
+      </div>
+    );
+  }
+
+  if (variant === 'lines') {
+    return (
+      <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-30">
+        <svg
+          className="absolute inset-0 w-full h-full"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <pattern
+              id="lines"
+              x="0"
+              y="0"
+              width="100"
+              height="100"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M 0 20 L 100 20 M 0 50 L 100 50 M 0 80 L 100 80"
+                stroke="currentColor"
+                strokeWidth="1"
+                className="text-red-500/50"
+              />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#lines)" />
+        </svg>
+      </div>
+    );
+  }
+
+  return null;
+}
