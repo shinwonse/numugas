@@ -1,4 +1,4 @@
-import { ListOrdered, type LucideIcon, RefreshCw, Wallet } from 'lucide-react';
+import { CalendarSearch, ListOrdered, type LucideIcon, RefreshCw, Wallet } from 'lucide-react';
 
 export type TeamMenuItem = {
   title: string;
@@ -16,6 +16,12 @@ export const TEAM_ITEMS: readonly TeamMenuItem[] = [
     description: '경기 라인업을 짜고 이미지로 저장',
     href: '/lineup',
     icon: ListOrdered,
+  },
+  {
+    title: '구장 예약',
+    description: '노원구 야구장 빈 시간 확인',
+    href: '/fields',
+    icon: CalendarSearch,
   },
   {
     title: '회계 장부',
