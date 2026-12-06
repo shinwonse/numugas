@@ -16,6 +16,16 @@ export const TEAM_HISTORY: HistoryEvent[] = [
         title: '리그 이동',
         description: '2026 시즌 에코리그 및 중랑리그 참가',
       },
+      {
+        month: 11,
+        title: '중랑리그 우승',
+        description: '2026 시즌 중랑리그 우승',
+      },
+      {
+        month: 11,
+        title: '중랑구청장기 우승',
+        description: '2026 중랑구청장기 대회 우승',
+      },
     ],
   },
   {
