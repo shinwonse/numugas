@@ -1,3 +1,4 @@
+import { hasTeamSession } from '@/lib/access-guard';
 import { OVERALL_LEAGUE } from '@/lib/leagues';
 import { supabase } from '@/lib/supabase';
 import type { LineupRecommendResponse } from '@/types/lineup';
@@ -52,6 +53,10 @@ const SYSTEM_PROMPT = `당신은 한국 사회인 야구팀 "담장NUMUGAS"의 �
 }`;
 
 export async function POST() {
+  // 팀 메뉴(라인업) 전용. API는 proxy를 거치지 않으므로 여기서 쿠키를 확인한다
+  if (!(await hasTeamSession())) {
+    return NextResponse.json({ error: '팀 비밀번호를 다시 입력해 주세요.' }, { status: 401 });
+  }
   try {
     // 1. Supabase에서 선수 목록 fetch
     const { data: players, error: playersError } = await supabase

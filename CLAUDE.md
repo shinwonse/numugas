@@ -62,9 +62,9 @@ src/
 Required in `.env`:
 - `NEXT_PUBLIC_SUPABASE_URL` - Supabase project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase anonymous key
-- `ADMIN_SECRET` - `/admin`·캘린더 관리 모드·회계 장부 수정 인증 키
-- `TEAM_SECRET` - 회계 장부(`/ledger`) 열람용 팀 비밀번호
-- `SUPABASE_SERVICE_ROLE_KEY` - 서버 전용. `club_events` 쓰기(캘린더 관리 모드의 Server Action)에 사용 (RLS로 anon 쓰기 차단)
+- `ADMIN_SECRET` - `/admin`·캘린더 관리 모드·회계 장부 수정 인증 키 (팀 메뉴 비밀번호로도 통함)
+- `TEAM_SECRET` - 팀 메뉴(`/team`·`/lineup`·`/fields`·`/ledger`·`/admin`) 접근용 팀 비밀번호. 맞히면 서명한 쿠키로 90일간 기억하고(`src/proxy.ts`, `src/lib/team-session.ts`), 값을 바꾸면 기존 쿠키가 모두 무효가 됨
+- `SUPABASE_SERVICE_ROLE_KEY` - 서버 전용. `club_events`·회계 장부 읽기/쓰기(RLS로 anon 차단)와 비밀번호 시도 기록에 사용. 팀 메뉴 쿠키 서명 키에도 섞임
 
 ## Adding shadcn/ui Components
 

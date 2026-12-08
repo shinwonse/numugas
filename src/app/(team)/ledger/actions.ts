@@ -1,60 +1,24 @@
 'use server';
 
 import { checkAccess, type AccessRole } from '@/lib/access-guard';
+import { loadLedger } from '@/lib/fetchers/ledger';
 import { validateLedgerEntry } from '@/lib/ledger-utils';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import {
   DUES_STATUSES,
-  type DuesRow,
   type DuesStatus,
   type LedgerData,
-  type LedgerEntry,
   type LedgerEntryInput,
 } from '@/types/ledger';
 
 /**
  * 회계 장부는 공개 키로 읽을 수 없도록 RLS로 막혀 있다.
- * 모든 접근은 여기서 비밀번호를 확인한 뒤 service role로 처리한다.
- * (열람: 팀 비밀번호 또는 관리자 키, 수정: 관리자 키)
+ * 열람은 팀 메뉴 쿠키를 확인한 페이지에서 서버가 읽어 내려주고,
+ * 수정은 여기서 관리자 키를 확인한 뒤 service role로 처리한다.
  */
 type Result<T> = { ok: true; data: T } | { ok: false; status: 401 | 400 | 500; error: string };
 
 const SCOPE = 'ledger';
-
-async function loadLedger(): Promise<LedgerData> {
-  const db = getSupabaseAdmin();
-  if (!db) throw new Error('SUPABASE_SERVICE_ROLE_KEY가 설정되지 않았습니다.');
-
-  const [settings, entries, dues] = await Promise.all([
-    db.from('ledger_settings').select('opening_balance, opening_date').eq('id', 1).single(),
-    db
-      .from('ledger_entries')
-      .select('id, entry_date, kind, amount, counterparty, memo')
-      .order('entry_date')
-      .order('id'),
-    db
-      .from('dues_status')
-      .select('year, member_name, quarter, status, sort_order')
-      .order('year')
-      .order('sort_order')
-      .order('quarter'),
-  ]);
-  if (settings.error) throw settings.error;
-  if (entries.error) throw entries.error;
-  if (dues.error) throw dues.error;
-
-  return {
-    openingBalance: Number(settings.data.opening_balance),
-    openingDate: settings.data.opening_date as string,
-    // bigint 컬럼은 문자열로 올 수 있어 숫자로 맞춘다
-    entries: (entries.data as LedgerEntry[]).map((e) => ({
-      ...e,
-      id: Number(e.id),
-      amount: Number(e.amount),
-    })),
-    dues: dues.data as DuesRow[],
-  };
-}
 
 async function authorize(
   secret: string,
@@ -77,13 +41,12 @@ async function respond<T>(fn: () => Promise<T>): Promise<Result<T>> {
   }
 }
 
-/** 비밀번호 확인 + 장부 조회 */
-export async function openLedger(
+/** 수정하기 전에 관리자 키 확인 (열람은 팀 메뉴 쿠키로 이미 열려 있다) */
+export async function verifyLedgerAdmin(
   secret: string,
-): Promise<Result<{ role: AccessRole; ledger: LedgerData }>> {
-  const auth = await authorize(secret, 'team');
-  if (!auth.ok) return auth;
-  return respond(async () => ({ role: auth.role, ledger: await loadLedger() }));
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await authorize(secret, 'admin');
+  return auth.ok ? { ok: true } : { ok: false, error: auth.error };
 }
 
 export async function saveLedgerEntry(

@@ -1,6 +1,13 @@
-// v2: 모든 GET을 무제한 저장하던 v1 캐시를 정리한다
-const CACHE_NAME = 'numugas-v2';
-const STATIC_ASSETS = ['/', '/players', '/stats', '/about', '/lineup'];
+// v3: 팀 메뉴가 비밀번호로 막히면서, 저장해 둔 팀 페이지(라인업·장부 등)를 정리한다
+const CACHE_NAME = 'numugas-v3';
+const STATIC_ASSETS = ['/', '/players', '/stats', '/about'];
+// 팀 비밀번호로 막힌 경로 (src/lib/team-session.ts의 TEAM_PATHS와 맞춘다).
+// 장부 같은 내용이 기기에 남지 않도록, 그리고 잠금 화면으로의 이동을 그대로 따르도록 건드리지 않는다
+const TEAM_PATHS = ['/team', '/lineup', '/fields', '/ledger', '/admin'];
+
+function isTeamPath(pathname) {
+  return TEAM_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -32,6 +39,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  if (isTeamPath(url.pathname)) return;
   // Next.js 화면 데이터(RSC) 요청은 브라우저/라우터 캐시에 맡긴다
   if (url.searchParams.has('_rsc') || request.headers.get('RSC')) return;
 

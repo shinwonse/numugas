@@ -40,7 +40,7 @@ export default function TeamHubPage() {
                     {item.locked && (
                       <>
                         <Lock aria-hidden className="h-3.5 w-3.5 text-white/40" />
-                        <span className="sr-only">(비밀번호 필요)</span>
+                        <span className="sr-only">(관리자 키 필요)</span>
                       </>
                     )}
                   </span>

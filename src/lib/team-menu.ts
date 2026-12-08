@@ -5,11 +5,14 @@ export type TeamMenuItem = {
   description: string;
   href: string;
   icon: LucideIcon;
-  /** 팀 비밀번호를 입력해야 열리는 메뉴 */
+  /** 팀 비밀번호와 별개로 관리자 키가 있어야 쓸 수 있는 메뉴 */
   locked?: boolean;
 };
 
-/** 팀원 전용 페이지들. `/team` 허브와 하단 네비의 팀 탭이 이 목록을 함께 쓴다. */
+/**
+ * 팀원 전용 페이지들. `/team` 허브와 하단 네비의 팀 탭이 이 목록을 함께 쓴다.
+ * 모두 팀 비밀번호로 막혀 있다 (src/proxy.ts). 새 메뉴를 넣으면 TEAM_PATHS와 matcher도 맞출 것.
+ */
 export const TEAM_ITEMS: readonly TeamMenuItem[] = [
   {
     title: '라인업',
@@ -28,7 +31,6 @@ export const TEAM_ITEMS: readonly TeamMenuItem[] = [
     description: '회비 납부 현황과 입출금 내역',
     href: '/ledger',
     icon: Wallet,
-    locked: true,
   },
   {
     title: '데이터 관리',

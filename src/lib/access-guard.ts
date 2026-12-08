@@ -1,6 +1,13 @@
-// 서버 전용 (Server Action에서만 import)
+// 서버 전용 (Server Component·Server Action·Route Handler에서만 import)
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
-import { headers } from 'next/headers';
+import { TEAM_SESSION_COOKIE, verifyTeamToken } from '@/lib/team-session';
+import { cookies, headers } from 'next/headers';
+
+/** 팀 비밀번호를 맞힌 쿠키가 있는지. proxy를 거치지 않는 서버 코드에서 다시 확인할 때 쓴다 */
+export async function hasTeamSession(): Promise<boolean> {
+  const store = await cookies();
+  return verifyTeamToken(store.get(TEAM_SESSION_COOKIE)?.value);
+}
 
 export type AccessRole = 'team' | 'admin';
 
