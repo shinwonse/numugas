@@ -1,7 +1,6 @@
 'use client';
 
 import { SectionTitle } from '@/components/animated/section-title';
-import { useCountAnimation } from '@/hooks/use-count-animation';
 import { useIntersectionObserver } from '@/hooks/use-intersection-observer';
 import { cn } from '@/lib/cn';
 import { TEAM_STATS_HREF } from '@/lib/opponents';
@@ -20,35 +19,6 @@ interface StatsSectionProps {
   longestWinStreak: number;
   /** 경기 점수 합계 */
   runsFor: number;
-}
-
-interface StatCellProps {
-  name: string;
-  value: number | string;
-  isInView: boolean;
-}
-
-/** 비율 기록은 카운트 중에도 ".287"처럼 야구식으로 0을 뗀다 */
-function formatCount(animated: number | string, original: number | string) {
-  const text = String(animated);
-  return typeof original === 'string' && text.startsWith('0.')
-    ? text.slice(1)
-    : text;
-}
-
-function StatCell({ name, value, isInView }: StatCellProps) {
-  const animatedValue = useCountAnimation({ end: value, isInView });
-
-  return (
-    <div className="group relative bg-black px-4 py-6 transition-colors duration-300 hover:bg-red-950/40 md:px-6 md:py-8">
-      <dt className="text-[11px] font-semibold text-white/45 transition-colors group-hover:text-red-300">
-        {name}
-      </dt>
-      <dd className="mt-3 text-3xl font-black tabular-nums tracking-tight text-white md:text-4xl">
-        {formatCount(animatedValue, value)}
-      </dd>
-    </div>
-  );
 }
 
 /** 승·무·패 비율 막대: 화면에 들어오면 각 구간이 차례로 차오른다 */
@@ -83,7 +53,7 @@ function RecordBar({
           style={{
             width: `${String((segment.value / total) * 100)}%`,
             transform: isInView ? 'scaleX(1)' : 'scaleX(0)',
-            transition: `transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) ${String(0.3 + i * 0.25)}s`,
+            transition: `transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) ${String(i * 0.12)}s`,
           }}
         />
       ))}
@@ -98,11 +68,6 @@ export function StatsSection({
   runsFor,
 }: StatsSectionProps) {
   const { ref, isInView } = useIntersectionObserver({ threshold: 0.15 });
-  const winRate = useCountAnimation({
-    end: teamTotalStats.win_rate,
-    isInView,
-  });
-
   const records = [
     { name: '승', value: teamTotalStats.win, accent: true },
     { name: '무', value: teamTotalStats.draw, accent: false },
@@ -124,71 +89,59 @@ export function StatsSection({
     <section
       id="통계"
       ref={ref as React.RefObject<HTMLElement>}
-      className="relative scroll-mt-8 py-20 md:py-28"
+      className="page-container pt-12 md:pt-16"
     >
-      <div className="page-container relative z-10">
-        <SectionTitle
-          title="팀 통산 기록"
-          isInView={isInView}
-          action={
-            <Link
-              href={TEAM_STATS_HREF}
-              className="inline-flex items-center gap-1 rounded-md border border-white/15 px-4 py-2 text-sm font-medium text-white/70 transition-colors hover:border-red-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60"
-            >
-              시즌별 성적·상대 전적
-              <ChevronRight aria-hidden className="h-4 w-4" />
-            </Link>
-          }
-        />
-
-        {/* 전광판: 승률 + 승무패 */}
-        <div className="relative overflow-hidden rounded-lg border border-white/10 bg-gradient-to-br from-red-950/50 via-black to-black p-6 md:p-10">
-          <div className="relative grid gap-8 md:grid-cols-[1.2fr_1fr] md:items-end">
+      <SectionTitle
+        title="팀 통산 기록"
+        action={
+          <Link
+            href={TEAM_STATS_HREF}
+            className="inline-flex items-center gap-1 py-2 text-[13px] font-semibold text-zinc-300 hover:text-white md:text-sm"
+          >
+            시즌별 성적·상대 전적
+            <ChevronRight aria-hidden size={16} />
+          </Link>
+        }
+      />
+      <div className="grid items-center gap-8 border-y border-white/15 py-7 md:grid-cols-[.85fr_1fr] md:gap-12 md:py-9">
+        <div>
+          <dl className="flex items-end justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-red-400">
-                승률
-              </p>
-              <p className="mt-2 text-7xl font-black leading-none tabular-nums tracking-tight text-white md:text-8xl lg:text-9xl">
-                {formatCount(winRate, teamTotalStats.win_rate)}
-              </p>
+              <dt className="text-sm font-medium text-zinc-400">승률</dt>
+              <dd className="font-score mt-2 text-6xl leading-none md:text-7xl">
+                {teamTotalStats.win_rate}
+              </dd>
             </div>
-            <dl className="grid grid-cols-3 gap-4">
-              {records.map((record) => (
-                <div key={record.name}>
-                  <dt className="text-xs font-semibold text-white/45">
-                    {record.name}
-                  </dt>
-                  <dd
-                    className={cn(
-                      'mt-1 text-4xl font-black tabular-nums tracking-tight md:text-5xl',
-                      record.accent ? 'text-red-500' : 'text-white',
-                    )}
-                  >
-                    {record.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="relative mt-8">
-            <RecordBar
-              win={teamTotalStats.win}
-              draw={teamTotalStats.draw}
-              lose={teamTotalStats.lose}
-              isInView={isInView}
-            />
+            {records.map((record) => (
+              <div key={record.name}>
+                <dt className="text-sm font-medium text-zinc-400">
+                  {record.name}
+                </dt>
+                <dd
+                  className={cn(
+                    'font-score mt-2 text-4xl md:text-5xl',
+                    record.accent && 'text-[#ff414c]',
+                  )}
+                >
+                  {record.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-6">
+            <RecordBar {...teamTotalStats} isInView={isInView} />
           </div>
         </div>
-
-        {/* 세부 기록: 1px 간격 격자로 표처럼 촘촘하게 */}
-        <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 md:grid-cols-4">
-          {teamStats.map((stat) => (
-            <StatCell
-              key={stat.name}
-              name={stat.name}
-              value={stat.value}
-              isInView={isInView}
-            />
+        <dl className="grid grid-cols-4 gap-y-6 md:border-l md:border-white/15 md:pl-8 lg:pl-12">
+          {teamStats.map(({ name, value }) => (
+            <div key={name}>
+              <dt className="text-xs font-medium text-zinc-400 md:text-sm">
+                {name}
+              </dt>
+              <dd className="mt-1 text-xl font-bold tabular-nums tracking-tight lg:text-2xl">
+                {String(value).replace(/^0\./, '.')}
+              </dd>
+            </div>
           ))}
         </dl>
       </div>

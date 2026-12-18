@@ -1,0 +1,69 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
+export function ClubBrand() {
+  return (
+    <Link
+      href="/"
+      className="flex items-center gap-2 text-lg font-black tracking-tight text-white"
+    >
+      <Image
+        alt=""
+        loading="eager"
+        src="/logo.webp"
+        width={64}
+        height={64}
+        className="-ml-2 size-14 md:size-16"
+      />
+      담장NUMUGAS
+    </Link>
+  );
+}
+
+export function SocialLinks() {
+  return (
+    <div className="flex text-zinc-300 -mr-2">
+      <a
+        href="https://www.instagram.com/numugas/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Instagram"
+        className="grid size-11 place-items-center hover:text-white"
+      >
+        <svg
+          aria-hidden
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <rect x="2" y="2" width="20" height="20" rx="6" />
+          <circle cx="12" cy="12" r="4.5" />
+          <circle cx="18" cy="6" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      </a>
+      <a
+        href="https://www.youtube.com/@NUMUGAS-rk3rn"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="YouTube"
+        className="grid size-11 place-items-center hover:text-white"
+      >
+        <svg
+          aria-hidden
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <rect x="1.5" y="4.5" width="21" height="15" rx="4" />
+          <path fill="currentColor" stroke="none" d="M10 8.4 16 12 10 15.6Z" />
+        </svg>
+      </a>
+    </div>
+  );
+}

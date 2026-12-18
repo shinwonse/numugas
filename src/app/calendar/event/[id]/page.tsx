@@ -38,7 +38,7 @@ export default async function EventPage({
   const monthHref = `/calendar/${toKstDateKey(item.startsAt).slice(0, 7)}`;
 
   return (
-    <main className="page-container pt-[calc(1rem+env(safe-area-inset-top))] pb-16 text-white md:pt-20">
+    <main className="page-container max-w-2xl pt-[calc(1rem+env(safe-area-inset-top))] pb-16 text-white md:pt-20">
       <Link
         href={monthHref}
         className="mb-4 -ml-1 inline-flex h-11 items-center gap-0.5 rounded-md pl-1 pr-3 text-sm text-white/70 transition-colors hover:bg-white/5 hover:text-white"
@@ -46,8 +46,12 @@ export default async function EventPage({
         <ChevronLeft className="h-5 w-5" />
         캘린더
       </Link>
-      <div className="rounded-lg border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl md:p-6">
-        <EventDetail item={item} deletedHref={monthHref} headToHead={headToHead} />
+      <div className="border-t border-white/15 pt-5">
+        <EventDetail
+          item={item}
+          deletedHref={monthHref}
+          headToHead={headToHead}
+        />
       </div>
     </main>
   );

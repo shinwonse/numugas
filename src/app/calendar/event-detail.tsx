@@ -29,7 +29,10 @@ function formatDay(iso: string) {
 function formatWhen(item: CalendarItem) {
   const start = formatDay(item.startsAt);
   if (item.kind === 'event' && item.allDay) {
-    if (item.endsAt && toKstDateKey(item.endsAt) !== toKstDateKey(item.startsAt)) {
+    if (
+      item.endsAt &&
+      toKstDateKey(item.endsAt) !== toKstDateKey(item.startsAt)
+    ) {
       return `${start} – ${formatDay(item.endsAt)}`;
     }
     return `${start} 종일`;
@@ -85,39 +88,65 @@ export function EventDetail({
             {itemLabel(item)}
           </span>
           {item.kind === 'game' && item.category && (
-            <span className="text-xs text-white/40">{item.category}</span>
+            <span className="text-xs text-zinc-300">{item.category}</span>
           )}
         </div>
-        <h2 className="text-2xl font-bold leading-snug">{item.title}</h2>
-        {item.kind === 'game' && item.result && item.score && (
-          <p
-            className={cn(
-              'inline-flex rounded-lg border px-2.5 py-1 text-sm font-semibold tabular-nums',
-              RESULT_STYLES[item.result],
-            )}
-          >
-            {item.result} {item.score.ours}:{item.score.theirs}
-          </p>
+        {item.kind === 'game' && item.result && item.score ? (
+          <div className="mt-5 border-y border-white/20 py-6">
+            <h2 className="sr-only">{item.title}</h2>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-3 text-center">
+              <span className="text-sm font-bold">담장NUMUGAS</span>
+              <span
+                className={cn(
+                  'px-2 py-0.5 text-xs font-bold border rounded-sm',
+                  RESULT_STYLES[item.result],
+                )}
+              >
+                {item.result}
+              </span>
+              <span className="text-sm font-bold">{item.opponent}</span>
+              <span className="font-score text-6xl motion-safe:animate-[row-in_.35s_both]">
+                {item.score.ours}
+              </span>
+              <span aria-hidden className="font-score text-4xl text-zinc-500">
+                :
+              </span>
+              <span className="font-score text-6xl motion-safe:animate-[row-in_.35s_.06s_both]">
+                {item.score.theirs}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <h2 className="text-2xl font-bold leading-snug">{item.title}</h2>
         )}
       </header>
 
-      <dl className="space-y-3 text-sm">
+      <dl className="space-y-4 text-sm">
         <div className="flex items-start gap-3">
           <dt className="sr-only">일시</dt>
-          <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden />
+          <CalendarDays
+            className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400"
+            aria-hidden
+          />
           <dd className="text-white/80">{formatWhen(item)}</dd>
         </div>
         {item.location && (
           <div className="flex items-start gap-3">
             <dt className="sr-only">장소</dt>
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden />
+            <MapPin
+              className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400"
+              aria-hidden
+            />
             <dd className="text-white/80">{item.location}</dd>
           </div>
         )}
         {headToHead && (
           <div className="flex items-start gap-3">
             <dt className="sr-only">상대 전적</dt>
-            <Swords className="mt-0.5 h-4 w-4 shrink-0 text-white/40" aria-hidden />
+            <Swords
+              className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400"
+              aria-hidden
+            />
             <dd>
               <Link
                 href={opponentHref(headToHead.opponent)}
@@ -126,8 +155,8 @@ export function EventDetail({
                 <span className="tabular-nums">
                   상대 전적 {formatWinLoss(headToHead)}
                 </span>
-                <span className="text-white/40">· 전체 보기</span>
-                <ChevronRight className="h-4 w-4 text-white/40" aria-hidden />
+                <span className="text-zinc-400">· 전체 보기</span>
+                <ChevronRight className="h-4 w-4 text-zinc-400" aria-hidden />
               </Link>
             </dd>
           </div>
@@ -145,9 +174,9 @@ export function EventDetail({
           href={item.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-sm text-red-400 transition-colors hover:text-red-300"
+          className="flex min-h-12 items-center justify-between border-y border-white/15 text-sm font-semibold text-red-400 hover:text-red-300"
         >
-          박스스코어
+          박스스코어 보기
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
       )}

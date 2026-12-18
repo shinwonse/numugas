@@ -2,9 +2,8 @@
 const nextConfig = {
   // 개발 서버(.next)를 띄운 채 검증용 빌드를 따로 돌릴 때 NEXT_DIST_DIR로 출력 폴더를 분리한다
   distDir: process.env.NEXT_DIST_DIR || '.next',
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // 개발 도구 배지가 작은 화면에서 하단 홈 버튼을 가리지 않게 한다.
+  devIndicators: false,
   typescript: {
     ignoreBuildErrors: true,
   },

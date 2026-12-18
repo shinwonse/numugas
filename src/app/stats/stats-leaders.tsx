@@ -1,11 +1,16 @@
 'use client';
 
+import { leadersFor } from '@/lib/stat-rankings';
+import Link from 'next/link';
 import type { StatsType } from './stats-columns';
 
 type Row = Record<string, unknown>;
 
 /** 1위를 보여주는 부문 (누적 기록만: 비율 기록은 규정 타석 없이 1위를 뽑으면 왜곡된다) */
-const LEADER_CATEGORIES: Record<StatsType, Array<{ key: string; label: string }>> = {
+const LEADER_CATEGORIES: Record<
+  StatsType,
+  Array<{ key: string; label: string }>
+> = {
   batter: [
     { key: 'hits', label: '안타' },
     { key: 'homeruns', label: '홈런' },
@@ -26,8 +31,7 @@ function LeaderValue({ value }: { value: string }) {
     <span className="block overflow-hidden">
       <span
         key={value}
-        className="block text-4xl font-black leading-none tabular-nums tracking-tight text-white md:text-5xl"
-        style={{ animation: 'rise-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both' }}
+        className="font-score block py-0.5 text-3xl leading-none text-white motion-safe:animate-[rise-in_.4s_ease-out_both] md:text-5xl"
       >
         {value}
       </span>
@@ -38,35 +42,48 @@ function LeaderValue({ value }: { value: string }) {
 /** 기록 표 위의 부문별 1위 */
 export function StatsLeaders({ type, rows }: { type: StatsType; rows: Row[] }) {
   const leaders = LEADER_CATEGORIES[type].flatMap((category) => {
-    let best: Row | undefined;
-    let bestValue = 0;
-    for (const row of rows) {
-      const value = Number(row[category.key]);
-      if (Number.isFinite(value) && value > bestValue) {
-        best = row;
-        bestValue = value;
-      }
-    }
-    return best ? [{ ...category, name: String(best.name), value: String(best[category.key]) }] : [];
+    const players = leadersFor(rows, category.key);
+    return players.length
+      ? [{ ...category, players, value: String(players[0][category.key]) }]
+      : [];
   });
 
   if (leaders.length === 0) return null;
 
   return (
     // 상자 배경 없이 페이지 위에 바로 놓고, 부문 사이는 왼쪽 세로선으로만 나눈다
-    <div className="grid grid-cols-2 gap-y-6 lg:grid-cols-4">
+    <div className="grid grid-flow-col auto-cols-fr divide-x divide-white/15 py-2">
       {leaders.map((leader) => (
         <div
           key={leader.key}
-          className="flex flex-col gap-2 border-l border-white/10 pl-4 md:pl-5"
+          className="relative flex flex-col gap-1.5 pl-2 first:pl-0 min-[380px]:pl-3 md:pl-6"
         >
-          <span className="text-xs font-semibold text-red-400">
-            {leader.label} 1위
+          <span className="text-[11px] sm:text-xs font-semibold text-red-400">
+            {leader.label} {leader.players.length > 1 ? '공동 ' : ''}1위
           </span>
           <LeaderValue value={leader.value} />
-          <p className="truncate text-sm font-semibold text-white/80">
-            {leader.name}
-          </p>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold text-white/80">
+            {leader.players.map((player, i) => {
+              const name = String(player.name);
+              const key = name + String(i);
+              return typeof player.profileNumber === 'number' ? (
+                <Link
+                  key={key}
+                  href={'/players/' + String(player.profileNumber) + '#' + type}
+                  prefetch={false}
+                  className={
+                    leader.players.length === 1
+                      ? 'after:absolute after:inset-0 hover:underline'
+                      : 'hover:underline'
+                  }
+                >
+                  {name}
+                </Link>
+              ) : (
+                <span key={key}>{name}</span>
+              );
+            })}
+          </div>
         </div>
       ))}
     </div>

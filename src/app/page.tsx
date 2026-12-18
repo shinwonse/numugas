@@ -1,3 +1,4 @@
+import { RecentGames } from '@/components/recent-games';
 import { Footer } from '@/components/footer';
 import { HeroSection } from '@/components/hero-section';
 import { InstallPrompt } from '@/components/install-prompt';
@@ -5,10 +6,11 @@ import { PlayerStatsSection } from '@/components/player-stats-section';
 import {
   PlayerStatsSectionSkeleton,
   StatsSectionSkeleton,
-  TotalStatsSectionSkeleton,
 } from '@/components/section-skeleton';
 import { StatsSection } from '@/components/stats-section';
-import { TotalStatsSection } from '@/components/total-stats-section';
+import { getRosterIndex } from '@/lib/fetchers/players';
+import { resolveNumber } from '@/lib/player-directory';
+import type { Stat } from '@/types/stats';
 import { YoutubeSection } from '@/components/youtube-section';
 import {
   fetchBattingCareerStats,
@@ -49,18 +51,28 @@ async function StatsSectionData() {
   );
 }
 
-async function PlayerStatsSectionData() {
-  const season = getCurrentSeason();
-  const [battingStats, pitchingStats] = await Promise.all([
-    fetchSeasonBattingLeaders(season),
-    fetchSeasonPitchingLeaders(season),
+async function PlayerStatsSectionData({ season }: { season?: string }) {
+  const [batting, pitching, roster] = await Promise.all([
+    season ? fetchSeasonBattingLeaders(season) : fetchBattingCareerStats(),
+    season ? fetchSeasonPitchingLeaders(season) : fetchPitchingCareerStats(),
+    getRosterIndex(),
   ]);
+
+  function withProfiles(stats: Stat[]) {
+    return stats.map((stat) => ({
+      ...stat,
+      players: stat.players.map((player) => ({
+        ...player,
+        number: resolveNumber(roster, player.name, player.number),
+      })),
+    }));
+  }
 
   return (
     <PlayerStatsSection
       season={season}
-      battingStats={battingStats}
-      pitchingStats={pitchingStats}
+      battingStats={withProfiles(batting)}
+      pitchingStats={withProfiles(pitching)}
     />
   );
 }
@@ -70,40 +82,27 @@ async function YoutubeSectionData() {
   // 영상을 못 가져오면 섹션을 통째로 숨긴다
   if (!video) return null;
 
-  return (
-    <YoutubeSection video={video} />
-  );
-}
-
-async function TotalStatsSectionData() {
-  const [battingCareerStats, pitchingCareerStats] = await Promise.all([
-    fetchBattingCareerStats(),
-    fetchPitchingCareerStats(),
-  ]);
-
-  return (
-    <TotalStatsSection
-      battingStats={battingCareerStats}
-      pitchingStats={pitchingCareerStats}
-    />
-  );
+  return <YoutubeSection video={video} />;
 }
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-black text-white overflow-hidden">
+    <main className="min-h-screen bg-[#09090b] text-white overflow-clip">
       <HeroSection />
+      <Suspense fallback={<div className="h-32 bg-zinc-900" />}>
+        <RecentGames />
+      </Suspense>
 
       <Suspense fallback={<StatsSectionSkeleton />}>
         <StatsSectionData />
       </Suspense>
 
       <Suspense fallback={<PlayerStatsSectionSkeleton />}>
-        <PlayerStatsSectionData />
+        <PlayerStatsSectionData season={getCurrentSeason()} />
       </Suspense>
 
-      <Suspense fallback={<TotalStatsSectionSkeleton />}>
-        <TotalStatsSectionData />
+      <Suspense fallback={<PlayerStatsSectionSkeleton />}>
+        <PlayerStatsSectionData />
       </Suspense>
 
       <Suspense>

@@ -2,7 +2,6 @@
 
 import { SectionTitle } from '@/components/animated/section-title';
 import { LeaderBoard } from '@/components/leader-board';
-import { useIntersectionObserver } from '@/hooks/use-intersection-observer';
 import type { Stat } from '@/types/stats';
 import { useCallback, useState } from 'react';
 import StatsTabs from './stats-tabs';
@@ -16,13 +15,13 @@ const TABS = [
 
 interface PlayerStatsSectionProps {
   /** 표시할 시즌 ("2026") */
-  season: string;
+  season?: string;
   battingStats: Stat[];
   pitchingStats: Stat[];
 }
 
 function isStatsEmpty(stats: Stat[]): boolean {
-  if (!stats || stats.length === 0) return true;
+  if (stats.length === 0) return true;
   return stats.every((stat) =>
     stat.players.every((player) => player.name === '-' || player.value === 0),
   );
@@ -41,8 +40,6 @@ export function PlayerStatsSection({
   battingStats,
   pitchingStats,
 }: PlayerStatsSectionProps) {
-  const { ref, isInView } = useIntersectionObserver({ threshold: 0.1 });
-
   const [currentTab, setCurrentTab] = useState<StatsTabKey>('batting');
   const handleTabClick = useCallback((key: string) => {
     setCurrentTab(key as StatsTabKey);
@@ -52,27 +49,29 @@ export function PlayerStatsSection({
 
   return (
     <section
-      id="선수기록"
-      ref={ref as React.RefObject<HTMLElement>}
-      className="relative py-20 md:py-28"
+      id={season ? '선수기록' : '통산기록'}
+      className="relative pt-12 md:pt-16 last-of-type:pb-14"
     >
       <div className="page-container relative z-10">
         <SectionTitle
-          title={`${season} 시즌 선수 순위`}
-          isInView={isInView}
+          title={season ? `${season} 시즌 순위` : '통산 선수 순위'}
           action={
             <StatsTabs
               tabs={TABS}
               current={currentTab}
               onTabClick={handleTabClick}
-              className="md:mx-0 md:w-56"
+              className="mx-0 w-28 md:w-40"
             />
           }
         />
-        {isStatsEmpty(stats) ? (
+        {season && isStatsEmpty(stats) ? (
           <SeasonComingSoon season={season} />
         ) : (
-          <LeaderBoard key={currentTab} stats={stats} />
+          <LeaderBoard
+            key={currentTab}
+            stats={stats}
+            view={currentTab === 'batting' ? 'batter' : 'pitcher'}
+          />
         )}
       </div>
     </section>

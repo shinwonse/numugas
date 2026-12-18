@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from 'next/types';
 import type React from 'react';
 // 한글·영문·숫자를 한 글꼴로 맞춘다. 쓰인 글자 범위의 조각만 내려받는 dynamic subset
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@fontsource/anton/latin-400.css';
 import './globals.css';
 
 // iOS 홈 화면 앱(black-translucent)에서 safe-area-inset 값을 쓰기 위해 cover로 설정
@@ -143,7 +144,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" suppressHydrationWarning>
+    <html lang="ko" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#000000" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -217,8 +218,8 @@ export default function RootLayout({
             enableSystem={false}
             disableTransitionOnChange
           >
-            <div className="pb-[var(--nav-clearance)]">{children}</div>
             <FloatingNav />
+            <div className="pb-[var(--nav-clearance)]">{children}</div>
             <Toaster />
           </ThemeProvider>
         </QueryClientProviderWrapper>

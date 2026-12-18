@@ -40,23 +40,21 @@ export function extractTopPlayers(
       getValue(b) - getValue(a);
 
     const topPlayers = [...data]
-      .filter((p) => getValue(p) > 0 && p.name)
+      .filter(
+        (p) =>
+          Number.isFinite(getValue(p)) &&
+          getValue(p) > 0 &&
+          typeof p.name === 'string' &&
+          p.name.trim(),
+      )
       .sort(sort);
 
-    let allPlayers = [...topPlayers];
-    if (topPlayers.length < 3) {
-      const pickedNames = new Set(topPlayers.map((p) => p.name));
-      const fillers = [...data]
-        .filter(
-          (p) => getValue(p) === 0 && p.name && !pickedNames.has(p.name),
-        )
-        .sort((a, b) => (a.name > b.name ? 1 : a.name < b.name ? -1 : 0))
-        .slice(0, 3 - topPlayers.length);
-      allPlayers.push(...fillers);
-    }
-
-    const playersWithValue = allPlayers.map((p) => ({
+    const playersWithValue = topPlayers.map((p) => ({
       name: p.name as string,
+      number:
+        p.back_number == null || p.back_number === ''
+          ? undefined
+          : Number(p.back_number),
       team: getTeam?.(p) ?? '',
       value: getValue(p),
     }));

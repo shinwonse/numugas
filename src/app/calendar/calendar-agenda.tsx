@@ -15,21 +15,29 @@ function timeLabel(item: CalendarItem) {
 }
 
 /**
- * 모바일용 월간 일정 목록. 달력 칸이 좁아 잘리는 제목·결과·점수를 한 줄씩 온전히 보여준다.
+ * 월간 일정 목록. 달력 칸이 좁아 잘리는 제목·결과·점수를 한 줄씩 온전히 보여준다.
  */
-export function CalendarAgenda({ items, todayKey }: { items: CalendarItem[]; todayKey: string | null }) {
+export function CalendarAgenda({
+  items,
+  todayKey,
+}: {
+  items: CalendarItem[];
+  todayKey: string | null;
+}) {
   if (items.length === 0) {
     return (
-      <p className="rounded-lg border border-white/10 bg-white/[0.03] px-4 py-10 text-center text-sm text-white/50">
+      <p className="border-y border-white/10 px-4 py-10 text-center text-sm text-zinc-400">
         이 달에는 일정이 없습니다.
       </p>
     );
   }
 
-  const sorted = [...items].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const sorted = [...items].sort((a, b) =>
+    a.startsAt.localeCompare(b.startsAt),
+  );
 
   return (
-    <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+    <ol className="divide-y divide-white/10 border-y border-white/15">
       {sorted.map((item, i) => {
         const dateKey = toKstDateKey(item.startsAt);
         const weekday = weekdayOf(dateKey);
@@ -37,33 +45,44 @@ export function CalendarAgenda({ items, todayKey }: { items: CalendarItem[]; tod
         return (
           <li
             key={item.id}
-            style={{ animation: `row-in 0.35s ease-out ${String(Math.min(i, 12) * 0.03)}s both` }}
+            style={{
+              animation: `row-in 0.35s ease-out ${String(Math.min(i, 12) * 0.03)}s both`,
+            }}
           >
             <Link
               href={`/calendar/event/${item.id}`}
               scroll={false}
               className={cn(
-                'flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04]',
-                isPast && 'opacity-60',
+                'flex items-center gap-2 py-3 sm:gap-3 transition-colors hover:bg-white/[0.04]',
+                isPast ? 'text-zinc-300' : 'text-white',
               )}
             >
-              <span className="w-11 shrink-0 text-center">
+              <span className="w-8 shrink-0 text-center">
                 <span className="block text-lg font-black leading-none tabular-nums">
                   {Number(dateKey.slice(8))}
                 </span>
                 <span
                   className={cn(
                     'mt-1 block text-[11px]',
-                    weekday === 0 ? 'text-rose-400' : weekday === 6 ? 'text-sky-400' : 'text-white/45',
+                    weekday === 0
+                      ? 'text-rose-400'
+                      : weekday === 6
+                        ? 'text-sky-400'
+                        : 'text-white/45',
                   )}
                 >
                   {WEEKDAY_LABELS[weekday]}
                 </span>
               </span>
-              <span className={cn('h-8 w-[3px] shrink-0', itemColors(item).dot)} aria-hidden />
+              <span
+                className={cn('h-8 w-[3px] shrink-0', itemColors(item).dot)}
+                aria-hidden
+              />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-white">{item.title}</span>
-                <span className="mt-0.5 block truncate text-xs text-white/50">
+                <span className="block text-sm font-semibold">
+                  {item.title}
+                </span>
+                <span className="mt-0.5 block text-xs text-zinc-400">
                   {itemLabel(item)} · {timeLabel(item)}
                   {item.location && ` · ${item.location}`}
                 </span>
@@ -71,7 +90,7 @@ export function CalendarAgenda({ items, todayKey }: { items: CalendarItem[]; tod
               {item.kind === 'game' && item.result && (
                 <span className="flex shrink-0 items-center gap-2">
                   {item.score && (
-                    <span className="text-sm font-bold tabular-nums text-white/80">
+                    <span className="font-score text-xl text-white">
                       {/* 시각(16:30)과 헷갈리지 않게 콜론 대신 대시 */}
                       {item.score.ours} - {item.score.theirs}
                     </span>

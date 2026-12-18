@@ -101,7 +101,8 @@ function aggregatePitcherBySeason(rows: any[]) {
         (acc, cur) => acc + parseInning(cur.innings),
         0,
       );
-      const era = innings ? (total.earnedruns * 9) / innings : 0;
+      // 시즌 표와 같은 원본 평균자책을 우선한다. 합산이 필요한 경우에만 통산 기준을 적용한다.
+      const era = recs.length === 1 ? recs[0].era : innings ? (total.earnedruns * 9) / innings : null;
       const whip = innings ? (total.walks + total.hits) / innings : 0;
       const winrate =
         total.wins + total.losses > 0
@@ -117,7 +118,7 @@ function aggregatePitcherBySeason(rows: any[]) {
         name: recs[0]?.name ?? '',
         ...total,
         innings: formatInning(innings),
-        era: era.toFixed(2),
+        era: era == null ? null : Number(era).toFixed(2),
         whip: whip.toFixed(3),
         winrate: winrate.toFixed(3),
         opponent_avg: opponent_avg.toFixed(3),
@@ -219,6 +220,6 @@ export const fetchPitcherCareerByNumber = unstable_cache(
 
     return { seasonStats, careerStats };
   },
-  ['pitcher-career-by-number'],
+  ['pitcher-career-by-number-v2'],
   { revalidate: 300, tags: ['stats'] },
 );

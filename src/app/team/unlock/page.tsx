@@ -1,4 +1,3 @@
-import { MeshGradientBackground } from '@/components/mesh-gradient-background';
 import { PageHeader } from '@/components/page-header';
 import { hasTeamSession } from '@/lib/access-guard';
 import { safeNextPath } from '@/lib/team-session';
@@ -21,12 +20,9 @@ export default async function TeamUnlockPage({
   if (await hasTeamSession()) redirect(next);
 
   return (
-    <div className="bg-under-nav relative min-h-screen bg-[#050508] overflow-hidden">
-      <MeshGradientBackground />
-      <main className="relative z-10 page-container pt-[calc(5.5rem+env(safe-area-inset-top))] pb-16 text-white">
-        <PageHeader eyebrow="팀원 전용" title="팀 메뉴" />
-        <UnlockForm next={next} />
-      </main>
-    </div>
+    <main className="mx-auto w-full max-w-md px-5 pt-10 pb-16 text-white md:pt-[12vh]">
+      <PageHeader eyebrow="팀원 전용" title="팀 메뉴" className="mb-4" />
+      <UnlockForm next={next} />
+    </main>
   );
 }

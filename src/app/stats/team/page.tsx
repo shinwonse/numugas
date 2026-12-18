@@ -15,12 +15,12 @@ export const metadata: Metadata = {
     '담장NUMUGAS의 통산·시즌별 팀 성적과 상대팀별 승패, 득실점, 맞대결 기록을 확인하세요.',
 };
 
-const CARD = 'rounded-lg border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl';
-const LABEL = 'text-[11px] font-semibold text-white/40';
+const CARD = 'border-t border-white/15 bg-[#111114]';
+const LABEL = 'text-xs font-medium text-zinc-400';
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3">
+    <section id={id} className="scroll-mt-4 space-y-3">
       <h2 className="flex items-center gap-3 px-1 text-sm font-bold text-white">
         <span aria-hidden className="h-3.5 w-1 bg-red-500" />
         {title}
@@ -34,13 +34,13 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: st
   return (
     <div>
       <dt className={LABEL}>{label}</dt>
-      <dd className="mt-1 text-lg font-black tabular-nums tracking-tight text-white md:text-2xl">{value}</dd>
-      {sub && <dd className="text-xs tabular-nums text-white/50">{sub}</dd>}
+      <dd className="mt-1 text-[clamp(15px,4.5vw,20px)] font-bold tabular-nums tracking-tight text-white md:text-2xl">{value}</dd>
+      {sub && <dd className="text-[11px] tabular-nums text-zinc-400">{sub}</dd>}
     </div>
   );
 }
 
-const SUB_TITLE = 'px-4 pt-4 text-xs font-semibold text-white/50 md:px-5';
+const SUB_TITLE = 'px-4 pt-4 text-xs font-semibold text-zinc-400 md:px-5';
 
 /** 한 줄에 4개씩 놓는 기록 묶음 */
 function StatGroup({
@@ -54,7 +54,7 @@ function StatGroup({
     <div className={CARD}>
       <h3 className={SUB_TITLE}>{title}</h3>
       <dl
-        className={`grid ${stats.length < 4 ? 'grid-cols-2' : 'grid-cols-4'} gap-x-3 gap-y-4 p-4 text-center md:p-5`}
+        className={`grid ${stats.length < 4 ? 'grid-cols-2' : 'grid-cols-4'} gap-x-1 gap-y-4 px-1 py-4 text-center md:p-5`}
       >
         {stats.map((stat) => (
           <Stat key={stat.label} label={stat.label} value={stat.value} />
@@ -129,8 +129,12 @@ export default async function TeamStatsPage() {
 
   return (
     <div className="w-full space-y-8">
+      <nav className="flex gap-6 text-sm font-semibold text-zinc-300" aria-label="팀 기록 바로가기">
+        {seasons.length > 0 && <a href="#시즌별" className="py-2 hover:text-white">시즌별 성적 ↓</a>}
+        <a href="#상대" className="py-2 hover:text-white">상대 전적 ↓</a>
+      </nav>
       <Section title="통산 기록">
-        <dl className={`${CARD} grid grid-cols-3 gap-3 p-4 text-center md:p-5`}>
+        <dl className={`${CARD} grid grid-cols-[1fr_auto_1fr] gap-2 px-1 py-5 text-center md:p-6`}>
           <Stat label="경기" value={total.win + total.lose + total.draw} />
           <Stat
             label="전적"
@@ -142,7 +146,7 @@ export default async function TeamStatsPage() {
         {games.games > 0 && (
           <div className={CARD}>
             <h3 className={SUB_TITLE}>경기</h3>
-            <dl className="grid grid-cols-4 gap-x-3 gap-y-4 p-4 text-center md:p-5">
+            <dl className="grid grid-cols-4 gap-x-1 gap-y-4 px-1 py-4 text-center md:p-5">
               <Stat
                 label="득점"
                 value={games.runsFor.toLocaleString()}
@@ -166,11 +170,11 @@ export default async function TeamStatsPage() {
       </Section>
 
       {seasons.length > 0 && (
-        <Section title="시즌별 성적">
+        <Section id="시즌별" title="시즌별 성적">
           <div className={`${CARD} overflow-hidden`}>
             <table className="w-full text-sm tabular-nums">
               <thead>
-                <tr className="border-b border-white/[0.06] text-white/40">
+                <tr className="border-b border-white/[0.06] text-zinc-400">
                   <th scope="col" className="px-4 py-3 text-left font-medium md:px-5">
                     시즌
                   </th>
@@ -214,7 +218,7 @@ export default async function TeamStatsPage() {
         </Section>
       )}
 
-      <Section title="상대 전적">
+      <Section id="상대" title="상대 전적">
         {/* ?team= 은 클라이언트에서 읽어 페이지는 정적으로 캐시한다 */}
         <Suspense fallback={<OpponentList records={opponents} />}>
           <OpponentListFromParams records={opponents} />

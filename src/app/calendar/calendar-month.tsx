@@ -12,7 +12,7 @@ export async function CalendarMonth({
   const items = await fetchCalendarMonth(year, month);
 
   return (
-    <main className="page-container pt-20 pb-16 text-white">
+    <main className="page-container pt-8 pb-12 md:pt-12 text-white">
       <PageHeader title="구단 캘린더" />
       <CalendarView
         key={`${year}-${month}`}

@@ -1,8 +1,6 @@
 'use client';
 
 import { SectionTitle } from '@/components/animated/section-title';
-import { Card } from '@/components/ui/card';
-import { useIntersectionObserver } from '@/hooks/use-intersection-observer';
 import type { YouTubeVideo } from '@/lib/fetchers/youtube';
 import { Play } from 'lucide-react';
 import Image from 'next/image';
@@ -16,7 +14,7 @@ function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <Card className="bg-black/20 border-white/5 hover:border-red-500/30 transition-all duration-300 overflow-hidden">
+    <div className="grid items-center gap-5 md:grid-cols-[1.5fr_1fr] md:gap-10">
       <div className="relative aspect-video bg-black">
         {playing ? (
           <iframe
@@ -48,7 +46,7 @@ function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
           </button>
         )}
       </div>
-      <div className="p-6">
+      <div className="md:pr-6">
         <h3 className="text-xl font-semibold text-white mb-2">{video.title}</h3>
         <p className="text-sm text-zinc-400">
           {new Date(video.publishedAt).toLocaleDateString('ko-KR', {
@@ -58,37 +56,16 @@ function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
           })}
         </p>
       </div>
-    </Card>
+    </div>
   );
 }
 
 export function YoutubeSection({ video }: { video: YouTubeVideo }) {
-  const { ref, isInView } = useIntersectionObserver({ threshold: 0.2 });
-
   return (
-    <section
-      ref={ref as React.RefObject<HTMLElement>}
-      className="relative py-20 md:py-28 overflow-hidden"
-      style={{
-        opacity: isInView ? 1 : 0,
-        transform: isInView ? 'translateY(0)' : 'translateY(80px)',
-        transition: 'opacity 1s ease-out, transform 1s ease-out',
-      }}
-    >
+    <section className="relative pt-12 md:pt-16 last-of-type:pb-14">
       <div className="page-container relative z-10">
-        <SectionTitle
-          title="경기 영상"
-          isInView={isInView}
-        />
-        <div
-          style={{
-            opacity: isInView ? 1 : 0,
-            transform: isInView ? 'translateY(0)' : 'translateY(50px)',
-            transition: 'opacity 0.8s, transform 0.8s',
-          }}
-        >
-          <YoutubeVideoContent video={video} />
-        </div>
+        <SectionTitle title="경기 영상" />
+        <YoutubeVideoContent video={video} />
       </div>
     </section>
   );

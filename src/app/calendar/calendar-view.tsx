@@ -8,7 +8,7 @@ import {
   todayKstKey,
   WEEKDAY_LABELS,
 } from '@/lib/calendar-utils';
-import { itemColors } from '@/lib/calendar-styles';
+import { itemColors, itemLabel, RESULT_STYLES } from '@/lib/calendar-styles';
 import { cn } from '@/lib/cn';
 import type { CalendarItem } from '@/types/calendar';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -18,7 +18,7 @@ import { CalendarAgenda } from './calendar-agenda';
 import { useCalendarAdmin } from './calendar-admin';
 
 const navButton = cn(
-  'flex h-11 w-11 items-center justify-center rounded-md',
+  'flex h-11 w-11 items-center justify-center rounded-sm',
   'bg-white/5 border border-white/10 text-white/70',
   'hover:bg-white/10 hover:text-white transition-colors',
 );
@@ -99,10 +99,15 @@ export function CalendarView({
 
   const record = monthRecord(shownItems);
   const thisMonth = todayKey
-    ? { year: Number(todayKey.slice(0, 4)), month: Number(todayKey.slice(5, 7)) }
+    ? {
+        year: Number(todayKey.slice(0, 4)),
+        month: Number(todayKey.slice(5, 7)),
+      }
     : null;
   const isThisMonth =
-    thisMonth !== null && thisMonth.year === shown.year && thisMonth.month === shown.month;
+    thisMonth !== null &&
+    thisMonth.year === shown.year &&
+    thisMonth.month === shown.month;
 
   const goTo = (target: { year: number; month: number }, dir: -1 | 1) => {
     lastDirection = dir;
@@ -111,9 +116,9 @@ export function CalendarView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex items-center justify-between gap-1">
         <div>
-          <h2 className="flex items-center gap-2 text-2xl font-black tabular-nums md:text-3xl">
+          <h2 className="flex items-center gap-1 whitespace-nowrap text-lg min-[370px]:text-xl font-extrabold tabular-nums md:text-2xl">
             {shown.year}년 {shown.month}월
             {pendingMonth && (
               <Loader2
@@ -123,14 +128,19 @@ export function CalendarView({
             )}
           </h2>
           {/* 이 달 경기 전적: 결과가 들어온 경기만 승·무·패로 센다 */}
-          <p className="mt-1 h-5 text-sm tabular-nums text-white/60">
+          <p className="mt-0.5 text-xs tabular-nums text-zinc-400 sm:text-sm">
+            {!pendingMonth && record.games === 0 && (
+              <span>일정 {shownItems.length}건</span>
+            )}
             {!pendingMonth && record.games > 0 && (
               <>
                 {record.games}경기
                 {record.win + record.lose + record.draw > 0 && (
                   <>
                     {' · '}
-                    <span className="font-semibold text-red-400">{record.win}승</span>{' '}
+                    <span className="font-semibold text-red-400">
+                      {record.win}승
+                    </span>{' '}
                     {record.draw}무 {record.lose}패
                   </>
                 )}
@@ -138,17 +148,18 @@ export function CalendarView({
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {thisMonth && !isThisMonth && (
             <Link
               href={`/calendar/${formatMonthParam(thisMonth.year, thisMonth.month)}`}
               scroll={false}
               onClick={() => {
                 const ahead =
-                  thisMonth.year * 12 + thisMonth.month > shown.year * 12 + shown.month;
+                  thisMonth.year * 12 + thisMonth.month >
+                  shown.year * 12 + shown.month;
                 goTo(thisMonth, ahead ? 1 : -1);
               }}
-              className="flex h-11 items-center rounded-md border border-white/10 bg-white/5 px-4 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+              className="flex h-11 items-center rounded-sm border border-white/10 bg-white/5 px-2 sm:px-4 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
             >
               오늘
             </Link>
@@ -178,108 +189,138 @@ export function CalendarView({
         </div>
       </div>
 
-      <div
-        className="rounded-lg border border-white/10 bg-white/[0.03] backdrop-blur-xl overflow-hidden"
-        style={
-          direction === 0
-            ? undefined
-            : ({
-                '--slide-from': `${String(direction * 32)}px`,
-                animation: 'month-slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
-              } as React.CSSProperties)
-        }
-      >
-        <div className="grid grid-cols-7 border-b border-white/10">
-          {WEEKDAY_LABELS.map((day, i) => (
-            <div
-              key={day}
-              className={cn(
-                'py-2 text-center text-xs font-medium',
-                i === 0 ? 'text-rose-400' : i === 6 ? 'text-sky-400' : 'text-white/50',
-              )}
-            >
-              {day}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(310px,32%)] lg:gap-8">
+        <div
+          className="overflow-hidden border-y border-white/15"
+          style={
+            direction === 0
+              ? undefined
+              : ({
+                  '--slide-from': `${String(direction * 32)}px`,
+                  animation:
+                    'month-slide-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
+                } as React.CSSProperties)
+          }
+        >
+          <div className="grid grid-cols-7 border-b border-white/10">
+            {WEEKDAY_LABELS.map((day, i) => (
+              <div
+                key={day}
+                className={cn(
+                  'py-2 text-center text-xs font-medium',
+                  i === 0
+                    ? 'text-rose-400'
+                    : i === 6
+                      ? 'text-sky-400'
+                      : 'text-white/50',
+                )}
+              >
+                {day}
+              </div>
+            ))}
+          </div>
+
+          {weeks.map((week, wi) => (
+            <div key={wi} className="grid grid-cols-7">
+              {week.map((dateKey, di) => {
+                if (!dateKey) {
+                  return (
+                    <div
+                      key={`empty-${wi}-${di}`}
+                      className="min-h-[52px] md:min-h-24 border-b border-r border-white/5 last:border-r-0"
+                    />
+                  );
+                }
+                const dayItems = itemsByDate.get(dateKey) ?? [];
+                const isToday = dateKey === todayKey;
+                const day = Number(dateKey.slice(8));
+
+                return (
+                  <div
+                    key={dateKey}
+                    className="relative min-h-[52px] md:min-h-24 min-w-0 border-b border-r border-white/5 last:border-r-0"
+                  >
+                    {/* 칸 전체: 이 날짜로 일정 추가 */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        admin.openCreate(dateKey);
+                      }}
+                      aria-label={`${String(shown.month)}월 ${String(day)}일에 일정 추가`}
+                      className="absolute inset-0 cursor-pointer transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none"
+                    />
+
+                    {/* 칸 위의 내용. 일정 칩만 클릭을 받고 나머지는 아래 버튼으로 통과시킨다 */}
+                    <div className="pointer-events-none relative flex flex-col items-stretch gap-0.5 p-0.5 md:p-2">
+                      <span
+                        className={cn(
+                          'mx-auto md:mx-0 flex h-6 w-6 md:h-7 md:w-7 items-center justify-center rounded-full text-xs md:text-sm tabular-nums',
+                          di === 0
+                            ? 'text-rose-400'
+                            : di === 6
+                              ? 'text-sky-400'
+                              : 'text-white/80',
+                          isToday && 'bg-red-600 text-white font-semibold',
+                        )}
+                      >
+                        {day}
+                      </span>
+
+                      {dayItems.map((item) => (
+                        <Link
+                          key={item.id}
+                          href={`/calendar/event/${item.id}`}
+                          scroll={false}
+                          aria-label={
+                            dateKey +
+                            ' ' +
+                            item.title +
+                            (item.kind === 'game' && item.result
+                              ? ' ' + item.result
+                              : '')
+                          }
+                          title={item.title}
+                          className={cn(
+                            'pointer-events-auto block rounded-sm text-center md:text-left',
+                            'md:px-1.5 py-0.5 md:py-1 text-[11px] md:text-xs font-semibold leading-4',
+                            'transition-opacity hover:opacity-80',
+                            item.kind === 'game' && item.result
+                              ? RESULT_STYLES[item.result]
+                              : itemColors(item).chip,
+                          )}
+                        >
+                          {/* 좁은 칸에는 일정 종류나 결과만, 상대와 시간은 목록에 표시 */}
+                          <span className="md:hidden">
+                            {item.kind === 'game'
+                              ? (item.result ?? '경기')
+                              : itemLabel(item)}
+                          </span>
+                          <span className="hidden md:inline">
+                            {item.kind === 'game' && item.result
+                              ? `${item.result} ${item.opponent}`
+                              : item.title}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
 
-        {weeks.map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7">
-            {week.map((dateKey, di) => {
-              if (!dateKey) {
-                return (
-                  <div
-                    key={`empty-${wi}-${di}`}
-                    className="min-h-20 md:min-h-28 border-b border-r border-white/5 last:border-r-0"
-                  />
-                );
-              }
-              const dayItems = itemsByDate.get(dateKey) ?? [];
-              const isToday = dateKey === todayKey;
-              const day = Number(dateKey.slice(8));
-
-              return (
-                <div
-                  key={dateKey}
-                  className="relative min-h-20 md:min-h-28 min-w-0 border-b border-r border-white/5 last:border-r-0"
-                >
-                  {/* 칸 전체: 이 날짜로 일정 추가 */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      admin.openCreate(dateKey);
-                    }}
-                    aria-label={`${shown.month}월 ${day}일에 일정 추가`}
-                    className="absolute inset-0 cursor-pointer transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none"
-                  />
-
-                  {/* 칸 위의 내용. 일정 칩만 클릭을 받고 나머지는 아래 버튼으로 통과시킨다 */}
-                  <div className="pointer-events-none relative flex flex-col items-stretch gap-1 p-1 md:p-2">
-                    <span
-                      className={cn(
-                        'mx-auto md:mx-0 flex h-6 w-6 md:h-7 md:w-7 items-center justify-center rounded-full text-xs md:text-sm tabular-nums',
-                        di === 0 ? 'text-rose-400' : di === 6 ? 'text-sky-400' : 'text-white/80',
-                        isToday && 'bg-red-600 text-white font-semibold',
-                      )}
-                    >
-                      {day}
-                    </span>
-
-                    {dayItems.map((item) => (
-                      <Link
-                        key={item.id}
-                        href={`/calendar/event/${item.id}`}
-                        scroll={false}
-                        className={cn(
-                          'pointer-events-auto block truncate rounded md:rounded-md',
-                          'px-1 md:px-1.5 py-1 text-[11px] font-medium leading-4',
-                          'transition-opacity hover:opacity-80',
-                          itemColors(item).chip,
-                        )}
-                      >
-                        {/* 모바일은 칸이 좁아 경기는 상대팀 이름만 */}
-                        <span className="md:hidden">
-                          {item.kind === 'game' ? item.opponent : item.title}
-                        </span>
-                        <span className="hidden md:inline">
-                          {item.kind === 'game' && item.result
-                            ? `${item.result} ${item.title}`
-                            : item.title}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ))}
+        <section
+          aria-label="이 달 일정"
+          aria-busy={!!pendingMonth}
+          className="min-w-0"
+        >
+          <h3 className="mb-2 text-base font-bold">이달의 일정</h3>
+          {!pendingMonth && (
+            <CalendarAgenda items={shownItems} todayKey={todayKey} />
+          )}
+        </section>
       </div>
-
-      {/* 모바일은 칸이 좁아 일정 제목이 잘리므로 아래에 목록으로 다시 보여준다 */}
-      <section aria-label="이 달 일정" className="md:hidden">
-        {!pendingMonth && <CalendarAgenda items={shownItems} todayKey={todayKey} />}
-      </section>
     </div>
   );
 }

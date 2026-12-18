@@ -1,10 +1,6 @@
 import { cn } from '@/lib/cn';
 import type { ReactNode } from 'react';
 
-/**
- * 페이지 공통 제목: 붉은 막대 + 영문 eyebrow, 아래에서 밀려 올라오는 큰 한글 제목.
- * CSS 애니메이션만 써서 서버 컴포넌트에서도 그대로 쓸 수 있다.
- */
 export function PageHeader({
   eyebrow,
   title,
@@ -22,15 +18,19 @@ export function PageHeader({
           <span
             aria-hidden
             className="h-px w-8 origin-left bg-red-500"
-            style={{ animation: 'scale-in-x 0.8s cubic-bezier(0.65, 0, 0.35, 1) both' }}
+            style={{
+              animation: 'scale-in-x 0.8s cubic-bezier(0.65, 0, 0.35, 1) both',
+            }}
           />
           {eyebrow}
         </p>
       )}
       <h1 className="overflow-hidden pb-1">
         <span
-          className="block text-4xl font-black tracking-tight text-white md:text-5xl"
-          style={{ animation: 'rise-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both' }}
+          className="block text-3xl font-extrabold tracking-tight text-white md:text-4xl"
+          style={{
+            animation: 'rise-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both',
+          }}
         >
           {title}
         </span>

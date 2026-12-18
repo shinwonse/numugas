@@ -5,6 +5,7 @@ export interface StatsColumn {
 
 export interface StatsTableConfig {
   columns: StatsColumn[];
+  summary: string[];
   /** 처음 정렬 기준 (내림차순) */
   defaultSort: string;
   /** 굵게 강조하는 주요 지표 */
@@ -13,8 +14,30 @@ export interface StatsTableConfig {
   format?: (column: string, value: unknown) => string | number;
 }
 
+const decimalPlaces: Partial<Record<string, number>> = {
+  avg: 3,
+  onbasepercentage: 3,
+  sluggingpercentage: 3,
+  era: 2,
+  whip: 3,
+  opponent_avg: 3,
+  winrate: 3,
+  strikeout_rate: 1,
+};
+
+export function formatStat(column: string, value: unknown) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || value === '')
+    return '–';
+  const digits = decimalPlaces[column];
+  return digits != null && Number.isFinite(Number(value))
+    ? Number(value).toFixed(digits)
+    : String(value);
+}
+
 const BATTER: StatsTableConfig = {
   defaultSort: 'plateappearances',
+  format: formatStat,
+  summary: ['name', 'plateappearances', 'avg', 'hits', 'homeruns', 'rbi'],
   highlight: ['name', 'avg', 'homeruns', 'rbi'],
   columns: [
     { value: 'name', label: '선수명' },
@@ -46,11 +69,9 @@ const BATTER: StatsTableConfig = {
 
 const PITCHER: StatsTableConfig = {
   defaultSort: 'games',
+  summary: ['name', 'games', 'era', 'wins', 'innings', 'strikeouts'],
   highlight: ['name', 'era', 'wins', 'strikeouts'],
-  format: (column, value) =>
-    column === 'winrate' && typeof value === 'number'
-      ? value.toFixed(3)
-      : (value as string | number),
+  format: formatStat,
   columns: [
     { value: 'name', label: '선수명' },
     { value: 'games', label: '경기' },

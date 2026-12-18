@@ -1,45 +1,131 @@
-'use client';
+import {
+  formatStat,
+  STATS_TABLES,
+  type StatsType,
+} from '@/app/stats/stats-columns';
 
-import { useCountAnimation } from '@/hooks/use-count-animation';
+export type StatLine = Record<string, string | number | null>;
+export type SeasonLine = StatLine & { season: number };
 
-interface KeyStat {
-  label: string;
-  value: unknown;
+const fields = {
+  batter: {
+    primary: ['avg', 'hits', 'homeruns', 'rbi'],
+    detail: [
+      'games',
+      'plateappearances',
+      'atbats',
+      'runs',
+      'onbasepercentage',
+      'sluggingpercentage',
+      'stolenbases',
+      'walks',
+      'strikeouts',
+    ],
+  },
+  pitcher: {
+    primary: ['era', 'wins', 'strikeouts', 'innings'],
+    detail: [
+      'games',
+      'losses',
+      'saves',
+      'holds',
+      'winrate',
+      'hits',
+      'walks',
+      'whip',
+    ],
+  },
+};
+
+function columnsFor(type: StatsType) {
+  const columns = STATS_TABLES[type].columns.filter(
+    (col) => col.value !== 'name',
+  );
+  return type === 'pitcher'
+    ? [...columns, { value: 'pitches', label: '투구수' }]
+    : columns;
 }
 
-/** 0.333 → ".333" (야구식 비율 표기) */
-function baseballFormat(text: string) {
-  return text.startsWith('0.') ? text.slice(1) : text;
-}
-
-function KeyStatCell({ label, value, index }: KeyStat & { index: number }) {
-  const raw = value === null || value === undefined || value === '' ? '-' : String(value as string | number);
-  const animated = useCountAnimation({ end: raw });
-
+export function PlayerKeyStats({
+  type,
+  stats,
+}: {
+  type: StatsType;
+  stats: StatLine;
+}) {
+  const labels = new Map(columnsFor(type).map((c) => [c.value, c.label]));
+  if (type === 'pitcher') labels.set('wins', '승리');
+  if (type === 'pitcher') labels.set('era', 'ERA (9이닝)');
+  const { primary, detail } = fields[type];
   return (
-    <div
-      className="bg-[#08080b]/80 px-4 py-5 md:px-6 md:py-6"
-      style={{
-        animation: `fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) ${String(index * 0.08)}s both`,
-      }}
-    >
-      <dt className="text-[11px] font-semibold text-white/45">
-        {label}
-      </dt>
-      <dd className="mt-2 text-3xl font-black leading-none tabular-nums tracking-tight text-white md:text-4xl">
-        {baseballFormat(String(animated))}
-      </dd>
-    </div>
+    <>
+      <dl className="grid grid-cols-4 divide-x divide-white/15 border-y border-white/20 py-4">
+        {primary.map((key) => (
+          <div key={key} className="pl-2 first:pl-0 sm:pl-6">
+            <dt className="text-xs font-semibold text-zinc-300">
+              {labels.get(key)}
+            </dt>
+            <dd className="font-score mt-2 text-[clamp(1.5rem,7.2vw,2.75rem)] leading-tight motion-safe:animate-[row-in_.32s_both]">
+              {stats[key] ?? '–'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="grid grid-cols-3 gap-x-3 gap-y-4 py-5 sm:grid-cols-4 md:gap-x-6">
+        {detail.map((key) => (
+          <div
+            key={key}
+            className="flex flex-col gap-1 min-[440px]:flex-row min-[440px]:items-baseline min-[440px]:justify-between"
+          >
+            <dt className="text-xs text-zinc-400">{labels.get(key)}</dt>
+            <dd className="text-sm font-bold tabular-nums">
+              {stats[key] ?? '–'}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
-/** 통산 핵심 지표 4개를 크게 보여주는 줄 (값이 0부터 올라간다) */
-export function PlayerKeyStats({ stats }: { stats: KeyStat[] }) {
+export function SeasonTable({
+  type,
+  rows,
+}: {
+  type: StatsType;
+  rows: SeasonLine[];
+}) {
+  const columns = columnsFor(type);
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.08] md:grid-cols-4">
-      {stats.map((stat, i) => (
-        <KeyStatCell key={stat.label} label={stat.label} value={stat.value} index={i} />
-      ))}
-    </dl>
+    <div className="overflow-x-auto" role="region" aria-label="연도별 기록">
+      <table className="w-full whitespace-nowrap text-center text-sm tabular-nums">
+        <thead className="text-xs text-zinc-300">
+          <tr>
+            <th scope="col" className="sticky left-0 bg-zinc-900 px-3 py-3">
+              연도
+            </th>
+            {columns.map((col) => (
+              <th key={col.value} scope="col" className="bg-zinc-900 px-3">
+                {col.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[...rows].reverse().map((row) => (
+            <tr key={row.season} className="border-b border-white/10">
+              <th scope="row" className="sticky left-0 bg-[#111114] px-3 py-3">
+                {row.season}
+              </th>
+              {columns.map((col) => (
+                <td key={col.value} className="px-3">
+                  {formatStat(col.value, row[col.value])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

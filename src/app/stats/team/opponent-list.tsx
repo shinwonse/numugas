@@ -62,7 +62,7 @@ export function OpponentList({
           }}
           placeholder="팀 이름 검색"
           aria-label="팀 이름 검색"
-          className="h-11 w-full rounded-md border border-white/10 bg-white/[0.04] pl-10 pr-10 text-base text-white placeholder:text-white/30 focus:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 md:text-sm [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 w-full rounded-md border border-white/10 bg-white/[0.04] pl-10 pr-10 text-base text-white placeholder:text-zinc-400 focus:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 md:text-sm [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button
@@ -83,7 +83,7 @@ export function OpponentList({
           {records.length === 0 ? '아직 끝난 경기가 없습니다.' : '검색 결과가 없습니다.'}
         </p>
       ) : (
-        <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.03] backdrop-blur-xl">
+        <ul className="divide-y divide-white/10 border-y border-white/15 bg-[#111114]">
           {filtered.map((record, index) => {
             const isOpen = openTeam === record.opponent;
             const panelId = `opponent-panel-${String(index)}`;
@@ -96,13 +96,13 @@ export function OpponentList({
                   onClick={() => {
                     setOpenTeam(isOpen ? null : record.opponent);
                   }}
-                  className="flex w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none md:px-5"
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-3.5 text-left transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none md:px-5"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-white">
+                    <span className="block font-semibold text-white">
                       {record.opponent}
                     </span>
-                    <span className="mt-0.5 block text-xs tabular-nums text-white/45">
+                    <span className="mt-0.5 block text-xs tabular-nums text-zinc-400">
                       {record.games}경기 · 득 {record.runsFor} / 실 {record.runsAgainst}
                     </span>
                   </span>
@@ -134,7 +134,7 @@ export function OpponentList({
                           <span className="w-20 shrink-0 tabular-nums text-white/60">
                             {formatDate(match.startsAt)}
                           </span>
-                          <span className="min-w-0 flex-1 truncate text-xs text-white/40">
+                          <span className="min-w-0 flex-1 text-xs text-zinc-400">
                             {match.category}
                           </span>
                           <span

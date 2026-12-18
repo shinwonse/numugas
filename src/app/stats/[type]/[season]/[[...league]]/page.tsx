@@ -3,6 +3,8 @@ import {
   fetchPitchingStatsBySeason,
 } from '@/lib/fetchers/season-stats';
 import { getLeaguesForSeason, LEAGUES, type League } from '@/lib/leagues';
+import { getRosterIndex } from '@/lib/fetchers/players';
+import { resolveNumber } from '@/lib/player-directory';
 import { getStatsSeasons } from '@/lib/seasons';
 import type { Metadata } from 'next/types';
 import { notFound } from 'next/navigation';
@@ -35,7 +37,6 @@ export async function generateMetadata({
     description: `담장NUMUGAS ${seasonLabel} ${label}을 확인하세요.`,
   };
 }
-
 
 /** 시즌에서 고를 수 있는 리그 (통산은 전체 리그) */
 function leaguesFor(season: string): readonly League[] {
@@ -75,17 +76,23 @@ export default async function StatsTypeSeasonPage({
 
   const seasonArg = season === '통산' ? undefined : season;
   // 조회 실패는 던져서 에러 화면을 보여주고, ISR에 빈 표가 캐시되지 않게 한다
-  const data =
+  const [data, roster] = await Promise.all([
     type === 'batter'
-      ? await fetchBattingStatsBySeason(seasonArg, league)
-      : await fetchPitchingStatsBySeason(seasonArg, league);
+      ? fetchBattingStatsBySeason(seasonArg, league)
+      : fetchPitchingStatsBySeason(seasonArg, league),
+    getRosterIndex(),
+  ]);
+  const rows = data.map((row: Record<string, unknown>) => ({
+    ...row,
+    profileNumber: resolveNumber(roster, String(row.name), row.back_number),
+  }));
 
   return (
     <StatsTableClient
       type={type as StatsType}
       season={season}
       league={league}
-      initialData={data}
+      initialData={rows}
     />
   );
 }

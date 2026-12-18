@@ -1,5 +1,6 @@
 'use client';
 
+import { ClubBrand, SocialLinks } from './club-brand';
 import { cn } from '@/lib/cn';
 import { TEAM_HUB_HREF, TEAM_ITEMS } from '@/lib/team-menu';
 import {
@@ -13,7 +14,13 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 // ABOUT 탭은 팀 엠블럼을 쓴다. 선 아이콘이 아니라서 비활성일 땐 흑백·반투명으로 다른 탭과 톤을 맞춘다
 function TeamEmblem({
@@ -111,7 +118,7 @@ export function FloatingNav() {
     }
     updateBlobPos(displayIndex);
 
-    // 브레이크포인트(w-[3.25rem] ↔ w-14 ↔ w-20)나 회전으로 탭 크기가 바뀌면 다시 측정
+    // 창 크기나 기기 방향이 바뀌면 탭의 위치를 다시 측정
     const nav = navRef.current;
     if (!nav) return;
     const observer = new ResizeObserver(() => {
@@ -189,93 +196,89 @@ export function FloatingNav() {
   }, []);
 
   return (
-    <nav
-      aria-label="주 메뉴"
-      className={cn(
-        'fixed left-1/2 -translate-x-1/2 z-50',
-        'bottom-[calc(1.25rem+env(safe-area-inset-bottom))]',
-        'px-1.5 py-1.5',
-        // iOS 탭 바처럼 캡슐 모양: 바깥 캡슐 안에 선택 캡슐이 같은 중심으로 들어간다
-        'rounded-full',
-        'bg-black/40 backdrop-blur-2xl backdrop-saturate-[1.8]',
-        'border border-white/[0.1]',
-        // 유리 위쪽 가장자리의 반사광 + 떠 있는 그림자
-        'shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_32px_rgba(0,0,0,0.45)]',
-      )}
-    >
-      <div
-        ref={navRef}
-        className="relative flex items-center gap-0.5"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchCancel}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-      >
-        {/* Animated blob indicator */}
-        {displayIndex >= 0 && blobPos && (
+    <header className="club-header view-transition-header">
+      <div className="page-container flex items-center justify-between">
+        <ClubBrand />
+        <nav aria-label="주 메뉴" className="club-nav">
           <div
-            className={cn(
-              'absolute top-0 bottom-0 left-0 rounded-full pointer-events-none',
-              'shadow-[inset_0_0.5px_0_rgba(255,255,255,0.15),0_0_12px_rgba(255,255,255,0.04)]',
-              isDragging ? 'bg-white/[0.22]' : 'bg-white/[0.12]',
-              // 살짝 튀는 스프링 느낌의 곡선
-              blobAnimated &&
-                'transition-[transform,width,background-color] duration-300 ease-[cubic-bezier(0.34,1.36,0.64,1)] motion-reduce:transition-none',
+            ref={navRef}
+            className="relative flex items-center justify-between"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchCancel}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+          >
+            {/* 선택한 메뉴를 따라가는 밑줄 */}
+            {displayIndex >= 0 && blobPos && (
+              <div
+                className={cn(
+                  'absolute top-0 left-0 h-[3px] bg-red-500 pointer-events-none md:top-auto md:bottom-0',
+                  blobAnimated &&
+                    'transition-[transform,width] duration-200 motion-reduce:transition-none',
+                )}
+                style={{
+                  width: blobPos.width,
+                  transform: `translateX(${String(blobPos.x)}px) scaleX(${isDragging ? '0.8' : '0.54'})`,
+                }}
+              />
             )}
-            style={{
-              width: blobPos.width,
-              transform: `translateX(${blobPos.x}px) scale(${isDragging ? 1.08 : 1})`,
-            }}
-          />
-        )}
 
-        {NAV_ITEMS.map((item, i) => {
-          const isActive = i === activeIndex;
-          // 아이콘 강조는 표시(blob)가 놓인 탭 하나만: 이동 중에 두 탭이 함께 밝아지지 않게 한다
-          const isHighlighted = i === displayIndex;
+            {NAV_ITEMS.map((item, i) => {
+              const isActive = i === activeIndex;
+              // 아이콘 강조는 표시(blob)가 놓인 탭 하나만: 이동 중에 두 탭이 함께 밝아지지 않게 한다
+              const isHighlighted = i === displayIndex;
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              ref={(el) => {
-                itemRefs.current[i] = el;
-              }}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={(e) => {
-                // 새 탭 열기(⌘/Ctrl 클릭 등)는 이 화면을 떠나지 않는다
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                if (i !== activeIndex) setPendingIndex(i);
-              }}
-              aria-label={item.label}
-              title={item.label}
-              className={cn(
-                'relative z-10 flex items-center justify-center',
-                'w-[3.25rem] min-[380px]:w-14 md:w-20 h-11 rounded-full',
-                'transition-colors duration-200',
-                isHighlighted ? 'text-white' : 'text-white/40',
-              )}
-            >
-              {item.icon === TeamEmblem ? (
-                <TeamEmblem
-                  size={26}
-                  highlighted={isHighlighted}
-                  className="transition-all duration-200"
-                />
-              ) : (
-                <item.icon
-                  size={22}
-                  strokeWidth={isHighlighted ? 2 : 1.5}
-                  aria-hidden
-                  className="transition-all duration-200"
-                />
-              )}
-            </Link>
-          );
-        })}
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  ref={(el) => {
+                    itemRefs.current[i] = el;
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={(e) => {
+                    // 새 탭 열기(⌘/Ctrl 클릭 등)는 이 화면을 떠나지 않는다
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+                      return;
+                    if (i !== activeIndex) setPendingIndex(i);
+                  }}
+                  aria-label={item.label}
+                  title={item.label}
+                  className={cn(
+                    'relative z-10 flex items-center justify-center',
+                    'flex-col gap-1 flex-1 h-16 text-[11px] font-semibold md:text-[15px] md:h-[72px] md:w-[clamp(60px,6vw,88px)] md:flex-none',
+                    'transition-colors duration-200',
+                    isHighlighted
+                      ? 'text-white'
+                      : 'text-zinc-400 hover:text-white',
+                  )}
+                >
+                  <span className="grid h-6 place-items-center md:hidden">
+                    {item.icon === TeamEmblem ? (
+                      <TeamEmblem
+                        size={26}
+                        highlighted={isHighlighted}
+                        className="transition-all duration-200"
+                      />
+                    ) : (
+                      <item.icon
+                        size={22}
+                        strokeWidth={isHighlighted ? 2 : 1.5}
+                        aria-hidden
+                        className="transition-all duration-200"
+                      />
+                    )}
+                  </span>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+        <SocialLinks />
       </div>
-    </nav>
+    </header>
   );
 }

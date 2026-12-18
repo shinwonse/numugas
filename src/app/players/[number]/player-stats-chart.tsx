@@ -1,5 +1,7 @@
 'use client';
 
+import type { SeasonLine } from './player-key-stats';
+
 import StatsTabs from '@/components/stats-tabs';
 import {
   ChartContainer,
@@ -11,7 +13,7 @@ import { formatInning, parseInning } from '@/lib/inning';
 import { useState } from 'react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 
-type Row = { season: string } & Record<string, number | string>;
+type Row = { season: string } & Record<string, number | string | null>;
 
 interface MetricGroup {
   key: string;
@@ -44,11 +46,9 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
   const keys = Object.keys(group.config);
 
   return (
-    <section className="w-full rounded-lg border border-white/[0.08] bg-white/[0.03] p-4 backdrop-blur-xl md:p-6">
+    <section className="w-full py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/50">
-          시즌별 추이
-        </h2>
+        <h2 className="text-sm font-semibold text-zinc-200">시즌별 추이</h2>
         <StatsTabs
           tabs={groups.map((g) => ({ key: g.key, label: g.label }))}
           current={group.key}
@@ -57,9 +57,19 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
         />
       </div>
 
-      <ChartContainer config={group.config} className="h-[260px] w-full md:h-[300px]">
-        <LineChart data={data} margin={{ top: 5, right: 12, bottom: 5, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" vertical={false} />
+      <ChartContainer
+        config={group.config}
+        className="h-[260px] w-full md:h-[300px]"
+      >
+        <LineChart
+          data={data}
+          margin={{ top: 5, right: 12, bottom: 5, left: 0 }}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="rgba(255,255,255,0.08)"
+            vertical={false}
+          />
           <XAxis
             dataKey="season"
             stroke="rgba(255,255,255,0.45)"
@@ -90,7 +100,9 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
                       {group.config[String(name)].label}
                     </span>
                     <span className="font-mono font-medium tabular-nums text-white">
-                      {typeof value === 'number' ? group.format(value, String(name)) : value}
+                      {typeof value === 'number'
+                        ? group.format(value, String(name))
+                        : value}
                     </span>
                   </div>
                 )}
@@ -114,7 +126,10 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
 
       <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1">
         {keys.map((key) => (
-          <li key={key} className="flex items-center gap-2 text-sm text-white/60">
+          <li
+            key={key}
+            className="flex items-center gap-2 text-sm text-white/60"
+          >
             <span
               className="h-2.5 w-2.5 rounded-full"
               style={{ backgroundColor: group.config[key].color }}
@@ -125,16 +140,6 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
       </ul>
     </section>
   );
-}
-
-interface BatterSeasonStat {
-  season: number;
-  hits: number;
-  homeruns: number;
-  rbi: number;
-  avg: string;
-  onbasepercentage: string;
-  sluggingpercentage: string;
 }
 
 const BATTER_GROUPS: MetricGroup[] = [
@@ -160,27 +165,22 @@ const BATTER_GROUPS: MetricGroup[] = [
   },
 ];
 
-export function BatterStatsChart({ seasonStats }: { seasonStats: BatterSeasonStat[] }) {
+export function BatterStatsChart({
+  seasonStats,
+}: {
+  seasonStats: SeasonLine[];
+}) {
   const data = seasonStats.map((stat) => ({
     season: String(stat.season),
     avg: Number(stat.avg) || 0,
     obp: Number(stat.onbasepercentage) || 0,
     slg: Number(stat.sluggingpercentage) || 0,
-    hits: stat.hits,
-    homeruns: stat.homeruns,
-    rbi: stat.rbi,
+    hits: Number(stat.hits) || 0,
+    homeruns: Number(stat.homeruns) || 0,
+    rbi: Number(stat.rbi) || 0,
   }));
 
   return <TrendChart data={data} groups={BATTER_GROUPS} />;
-}
-
-interface PitcherSeasonStat {
-  season: number;
-  era: string;
-  whip: string;
-  innings: string;
-  strikeouts: number;
-  wins: number;
 }
 
 const PITCHER_GROUPS: MetricGroup[] = [
@@ -207,14 +207,18 @@ const PITCHER_GROUPS: MetricGroup[] = [
   },
 ];
 
-export function PitcherStatsChart({ seasonStats }: { seasonStats: PitcherSeasonStat[] }) {
+export function PitcherStatsChart({
+  seasonStats,
+}: {
+  seasonStats: SeasonLine[];
+}) {
   const data = seasonStats.map((stat) => ({
     season: String(stat.season),
-    era: Number(stat.era) || 0,
+    era: stat.era == null ? null : Number(stat.era),
     whip: Number(stat.whip) || 0,
     innings: parseInning(stat.innings),
-    strikeouts: stat.strikeouts,
-    wins: stat.wins,
+    strikeouts: Number(stat.strikeouts) || 0,
+    wins: Number(stat.wins) || 0,
   }));
 
   return <TrendChart data={data} groups={PITCHER_GROUPS} />;

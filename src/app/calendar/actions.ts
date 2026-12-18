@@ -51,6 +51,7 @@ export async function saveClubEventAction(
 
   revalidatePath('/calendar', 'layout');
   revalidatePath('/stats/team');
+  revalidatePath('/');
   return { ok: true };
 }
 
@@ -67,5 +68,6 @@ export async function deleteClubEventAction(
 
   revalidatePath('/calendar', 'layout');
   revalidatePath('/stats/team');
+  revalidatePath('/');
   return { ok: true };
 }

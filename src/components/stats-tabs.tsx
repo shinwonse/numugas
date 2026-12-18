@@ -48,10 +48,10 @@ function StatsTabButton({
 }) {
   const className = cn(
     'relative flex items-center justify-center h-full w-full text-center cursor-pointer',
-    'font-medium text-sm',
+    'font-semibold text-sm',
     'transition-all duration-300 ease-out select-none',
-    'rounded-sm whitespace-nowrap px-2 sm:px-5',
-    isActive ? 'text-white' : 'text-white/50 hover:text-white/80',
+    'rounded-sm whitespace-nowrap px-1 sm:px-2',
+    isActive ? 'text-white' : 'text-zinc-400 hover:text-white',
   );
   const content = <span className="relative z-10">{tab.label}</span>;
 
@@ -98,11 +98,7 @@ export default function StatsTabs({
       className={cn(
         'w-full max-w-sm mx-auto',
         'relative grid h-11 p-1 gap-1',
-        // 안쪽 탭(4px) + 여백 p-1(4px) = 8px
-        'rounded-lg',
-        'bg-white/[0.04] backdrop-blur-2xl backdrop-saturate-150',
-        'border border-white/[0.06]',
-        'shadow-[0_2px_16px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)]',
+        'rounded bg-white/[0.06]',
         colClass,
         className,
       )}
@@ -114,7 +110,7 @@ export default function StatsTabs({
       {activeIndex >= 0 && (
         <span
           aria-hidden
-          className="absolute bottom-1 left-1 top-1 rounded-sm border border-red-500/30 bg-gradient-to-b from-red-500/25 to-red-600/10 shadow-[0_0_20px_rgba(239,68,68,0.15)] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          className="absolute bottom-1 left-1 top-1 rounded-sm bg-[#bd2631] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
           style={{
             width: `calc((100% - 8px - ${String((tabs.length - 1) * 4)}px) / ${String(tabs.length)})`,
             transform: `translateX(calc(${String(activeIndex)} * (100% + 4px)))`,
