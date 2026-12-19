@@ -5,7 +5,8 @@ export function ClubBrand() {
   return (
     <Link
       href="/"
-      className="flex items-center gap-2 text-lg font-black tracking-tight text-white"
+      className="club-brand flex w-fit items-center gap-1.5 text-white"
+      aria-label="담장NUMUGAS 홈"
     >
       <Image
         alt=""
@@ -15,14 +16,17 @@ export function ClubBrand() {
         height={64}
         className="-ml-2 size-14 md:size-16"
       />
-      담장NUMUGAS
+      <span className="club-wordmark">
+        <span>담장</span>
+        <span className="font-score">NUMUGAS</span>
+      </span>
     </Link>
   );
 }
 
 export function SocialLinks() {
   return (
-    <div className="flex text-zinc-300 -mr-2">
+    <div className="club-social flex text-zinc-300 -mr-2">
       <a
         href="https://www.instagram.com/numugas/"
         target="_blank"

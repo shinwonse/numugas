@@ -6,7 +6,7 @@ export default function Loading() {
       aria-label="선수 정보를 불러오는 중"
     >
       <div>
-        <div className="relative h-[clamp(310px,51svh,580px)] w-full animate-pulse bg-white/[0.04] lg:fixed lg:bottom-0 lg:top-[73px] lg:left-0 lg:h-auto lg:w-[36%]">
+        <div className="relative h-[clamp(310px,51svh,580px)] w-full animate-pulse bg-white/[0.04] lg:fixed lg:bottom-0 club-portrait lg:left-0 lg:h-auto lg:w-[36%]">
           <div className="absolute inset-0 bg-gradient-to-t from-[#050508] via-transparent to-transparent" />
         </div>
 

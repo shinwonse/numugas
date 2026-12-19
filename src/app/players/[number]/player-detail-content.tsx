@@ -104,7 +104,7 @@ export function PlayerDetailContent({
     <main className="bg-under-nav relative min-h-screen bg-[#050508] text-white overflow-x-clip">
       <div>
         {/* 사진: 모바일은 상단 히어로, 데스크톱은 좌측 고정 */}
-        <div className="relative lg:fixed lg:bottom-0 lg:top-[73px] lg:left-0 lg:w-[36%]">
+        <div className="relative lg:fixed lg:bottom-0 club-portrait lg:left-0 lg:w-[36%]">
           <Dialog>
             <DialogTrigger asChild>
               <button

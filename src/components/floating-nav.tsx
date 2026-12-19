@@ -1,7 +1,9 @@
 'use client';
 
 import { ClubBrand, SocialLinks } from './club-brand';
+import { trackHeader, type HeaderMode } from '@/lib/header-scroll';
 import { cn } from '@/lib/cn';
+import { getCurrentSeason } from '@/lib/seasons';
 import { TEAM_HUB_HREF, TEAM_ITEMS } from '@/lib/team-menu';
 import {
   BarChart3,
@@ -11,38 +13,38 @@ import {
   type LucideProps,
   Shirt,
 } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useLayoutEffect, type MouseEvent, useState } from 'react';
 
-// ABOUT 탭은 팀 엠블럼을 쓴다. 선 아이콘이 아니라서 비활성일 땐 흑백·반투명으로 다른 탭과 톤을 맞춘다
-function TeamEmblem({
-  size,
-  className,
-  highlighted,
-}: LucideProps & { highlighted?: boolean }) {
+function Baseball({ size, className, strokeWidth }: LucideProps) {
   return (
-    <Image
-      src="/logo.webp"
-      alt=""
-      width={Number(size)}
-      height={Number(size)}
-      className={cn(className, !highlighted && 'grayscale opacity-50')}
-    />
+    <svg
+      aria-hidden
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9.75" />
+      <path d="M2.7 9.2a9.7 9.7 0 0 1 12.1 12.1M9.2 2.7a9.7 9.7 0 0 0 12.1 12.1" />
+    </svg>
   );
 }
 
 const NAV_ITEMS = [
   { label: '홈', href: '/', icon: Home, match: ['/'] },
-  { label: '소개', href: '/about', icon: TeamEmblem, match: ['/about'] },
-  { label: '기록', href: '/stats', icon: BarChart3, match: ['/stats'] },
+  { label: '소개', href: '/about', icon: Baseball, match: ['/about'] },
+  {
+    label: '기록',
+    href: '/stats/batter/' + getCurrentSeason(),
+    icon: BarChart3,
+    match: ['/stats'],
+  },
   { label: '선수단', href: '/players', icon: Shirt, match: ['/players'] },
   {
     label: '일정',
@@ -58,106 +60,116 @@ const NAV_ITEMS = [
   },
 ] as const;
 
+const markers = NAV_ITEMS.map((_, index) => ({
+  width: String(100 / NAV_ITEMS.length) + '%',
+  transform: 'translateX(' + String(index * 100) + '%)',
+}));
+
+function itemAt(container: Element, clientX: number) {
+  const { left, width } = container.getBoundingClientRect();
+  const index = Math.floor(((clientX - left) * NAV_ITEMS.length) / width);
+  return index >= 0 && index < NAV_ITEMS.length ? index : null;
+}
+
 const isMatch = (pathname: string, href: string) =>
   href === '/' ? pathname === '/' : pathname.startsWith(href);
+
+function useHeaderMode(pathname: string) {
+  const [mode, setMode] = useState<HeaderMode>('top');
+
+  useLayoutEffect(() => {
+    // iOS에서 페이지 끝을 당겼다가 놓는 동작은 방향 전환에서 제외한다.
+    const position = () =>
+      Math.max(
+        0,
+        Math.min(
+          window.scrollY,
+          document.documentElement.scrollHeight - window.innerHeight,
+        ),
+      );
+    const start = position();
+    const update = trackHeader(start);
+    let current = update(start);
+    setMode(current);
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const next = update(position());
+        if (current !== next) {
+          current = next;
+          setMode(next);
+        }
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [pathname]);
+
+  return mode;
+}
 
 export function FloatingNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const navRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   // 이동을 시작했지만 주소가 아직 안 바뀐 탭. 이게 없으면 손을 떼는 순간 표시가
   // 이전 탭으로 되돌아갔다가 페이지가 바뀐 뒤 다시 날아간다.
-  const [pendingIndex, setPendingIndex] = useState<number | null>(null);
+  const [pending, setPending] = useState<{
+    index: number;
+    from: string;
+  } | null>(null);
 
   const activeIndex = NAV_ITEMS.findIndex((item) =>
     item.match.some((href) => isMatch(pathname, href)),
   );
 
-  useEffect(() => {
-    setPendingIndex(null);
-  }, [pathname]);
-
-  const displayIndex = hoverIndex ?? pendingIndex ?? activeIndex;
-
-  // null이면 아직 측정 전 → blob을 그리지 않고, 첫 측정 위치에 애니메이션 없이 놓는다
-  const [blobPos, setBlobPos] = useState<{ x: number; width: number } | null>(
-    null,
-  );
-  // 첫 위치를 그린 다음 프레임부터 transition을 켠다 (처음엔 날아오지 않게)
-  const [blobAnimated, setBlobAnimated] = useState(false);
-  const hasBlob = blobPos !== null;
-  useEffect(() => {
-    if (!hasBlob) {
-      setBlobAnimated(false);
-      return;
-    }
-    const frame = requestAnimationFrame(() => {
-      setBlobAnimated(true);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [hasBlob]);
-
-  const updateBlobPos = useCallback((index: number) => {
-    const el = itemRefs.current[index];
-    const nav = navRef.current;
-    if (!el || !nav) return;
-    const navRect = nav.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    setBlobPos({ x: elRect.left - navRect.left, width: elRect.width });
-  }, []);
-
+  // 메뉴로 이동할 때만 새 페이지의 시작을 보여주고, 뒤로 가기는 브라우저에 맡긴다.
   useLayoutEffect(() => {
-    if (displayIndex < 0) {
-      setBlobPos(null);
-      return;
+    if (pending && pending.from !== pathname) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      setPending(null);
     }
-    updateBlobPos(displayIndex);
+  }, [pathname, pending]);
+  const mode = useHeaderMode(pathname);
 
-    // 창 크기나 기기 방향이 바뀌면 탭의 위치를 다시 측정
-    const nav = navRef.current;
-    if (!nav) return;
-    const observer = new ResizeObserver(() => {
-      updateBlobPos(displayIndex);
-    });
-    observer.observe(nav);
-    return () => {
-      observer.disconnect();
-    };
-  }, [displayIndex, updateBlobPos]);
-
-  const getIndexFromPosition = useCallback((clientX: number) => {
-    for (let i = 0; i < itemRefs.current.length; i++) {
-      const el = itemRefs.current[i];
-      if (!el) continue;
-      const rect = el.getBoundingClientRect();
-      if (clientX >= rect.left && clientX <= rect.right) {
-        return i;
+  const displayIndex = hoverIndex ?? pending?.index ?? activeIndex;
+  const prepareNavigation = useCallback(
+    (index: number) => {
+      if (NAV_ITEMS[index].href === pathname) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        setPending(null);
+      } else {
+        setPending({ index, from: pathname });
       }
-    }
-    return null;
+    },
+    [pathname],
+  );
+
+  const handleClick = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const index = Number(e.currentTarget.dataset.index);
+      prepareNavigation(index);
+    },
+    [prepareNavigation],
+  );
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    setIsDragging(true);
+    const idx = itemAt(e.currentTarget, e.touches[0].clientX);
+    if (idx !== null) setHoverIndex(idx);
   }, []);
 
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent) => {
-      setIsDragging(true);
-      const idx = getIndexFromPosition(e.touches[0].clientX);
-      if (idx !== null) setHoverIndex(idx);
-    },
-    [getIndexFromPosition],
-  );
-
-  const handleTouchMove = useCallback(
-    (e: React.TouchEvent) => {
-      const idx = getIndexFromPosition(e.touches[0].clientX);
-      if (idx !== null) setHoverIndex(idx);
-    },
-    [getIndexFromPosition],
-  );
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const idx = itemAt(e.currentTarget, e.touches[0].clientX);
+    if (idx !== null) setHoverIndex(idx);
+  }, []);
 
   // 손을 뗀 위치의 탭으로 이동. 드래그하면 브라우저가 클릭을 취소하므로 직접 이동하고,
   // 탭(클릭)과 중복 이동하지 않도록 기본 동작을 막는다.
@@ -165,13 +177,13 @@ export function FloatingNav() {
     (e: React.TouchEvent) => {
       if (hoverIndex !== null && hoverIndex !== activeIndex) {
         e.preventDefault();
-        setPendingIndex(hoverIndex);
-        router.push(NAV_ITEMS[hoverIndex].href);
+        prepareNavigation(hoverIndex);
+        router.push(NAV_ITEMS[hoverIndex].href, { scroll: false });
       }
       setIsDragging(false);
       setHoverIndex(null);
     },
-    [hoverIndex, activeIndex, router],
+    [hoverIndex, activeIndex, prepareNavigation, router],
   );
 
   const handleTouchCancel = useCallback(() => {
@@ -181,14 +193,11 @@ export function FloatingNav() {
 
   // 실제 마우스만 호버로 친다. 터치 뒤 브라우저가 흉내 내는 마우스 이벤트까지 받으면
   // mouseleave가 오지 않아 표시가 마지막으로 누른 탭에 붙어 버린다.
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      const idx = getIndexFromPosition(e.clientX);
-      if (idx !== null) setHoverIndex(idx);
-    },
-    [getIndexFromPosition],
-  );
+  const handlePointerMove = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    const idx = itemAt(e.currentTarget, e.clientX);
+    if (idx !== null) setHoverIndex(idx);
+  }, []);
 
   const handlePointerLeave = useCallback((e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -196,13 +205,12 @@ export function FloatingNav() {
   }, []);
 
   return (
-    <header className="club-header view-transition-header">
-      <div className="page-container flex items-center justify-between">
+    <header className="club-header" data-mode={mode}>
+      <div className="club-header-row page-container">
         <ClubBrand />
         <nav aria-label="주 메뉴" className="club-nav">
           <div
-            ref={navRef}
-            className="relative flex items-center justify-between"
+            className="club-nav-items"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -210,66 +218,45 @@ export function FloatingNav() {
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
           >
-            {/* 선택한 메뉴를 따라가는 밑줄 */}
-            {displayIndex >= 0 && blobPos && (
-              <div
-                className={cn(
-                  'absolute top-0 left-0 h-[3px] bg-red-500 pointer-events-none md:top-auto md:bottom-0',
-                  blobAnimated &&
-                    'transition-[transform,width] duration-200 motion-reduce:transition-none',
-                )}
-                style={{
-                  width: blobPos.width,
-                  transform: `translateX(${String(blobPos.x)}px) scaleX(${isDragging ? '0.8' : '0.54'})`,
-                }}
+            {displayIndex >= 0 && (
+              <span
+                aria-hidden
+                className={cn('club-marker', isDragging && 'is-dragging')}
+                style={markers[displayIndex]}
               />
             )}
 
             {NAV_ITEMS.map((item, i) => {
               const isActive = i === activeIndex;
-              // 아이콘 강조는 표시(blob)가 놓인 탭 하나만: 이동 중에 두 탭이 함께 밝아지지 않게 한다
+              // 이동 중에는 손가락이나 마우스가 가리키는 탭을 강조한다.
               const isHighlighted = i === displayIndex;
 
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  ref={(el) => {
-                    itemRefs.current[i] = el;
-                  }}
+                  scroll={false}
+                  data-index={i}
                   aria-current={isActive ? 'page' : undefined}
-                  onClick={(e) => {
-                    // 새 탭 열기(⌘/Ctrl 클릭 등)는 이 화면을 떠나지 않는다
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
-                      return;
-                    if (i !== activeIndex) setPendingIndex(i);
-                  }}
+                  onClick={handleClick}
                   aria-label={item.label}
                   title={item.label}
                   className={cn(
                     'relative z-10 flex items-center justify-center',
-                    'flex-col gap-1 flex-1 h-16 text-[11px] font-semibold md:text-[15px] md:h-[72px] md:w-[clamp(60px,6vw,88px)] md:flex-none',
+                    'flex-col gap-1 h-16 text-[11px] font-semibold md:text-[15px] md:h-[72px] md:font-bold',
                     'transition-colors duration-200',
                     isHighlighted
                       ? 'text-white'
-                      : 'text-zinc-400 hover:text-white',
+                      : 'text-zinc-400 hover:text-white md:text-zinc-300',
                   )}
                 >
                   <span className="grid h-6 place-items-center md:hidden">
-                    {item.icon === TeamEmblem ? (
-                      <TeamEmblem
-                        size={26}
-                        highlighted={isHighlighted}
-                        className="transition-all duration-200"
-                      />
-                    ) : (
-                      <item.icon
-                        size={22}
-                        strokeWidth={isHighlighted ? 2 : 1.5}
-                        aria-hidden
-                        className="transition-all duration-200"
-                      />
-                    )}
+                    <item.icon
+                      size={22}
+                      strokeWidth={isHighlighted ? 2 : 1.5}
+                      aria-hidden
+                      className="transition-[stroke-width] duration-200"
+                    />
                   </span>
                   {item.label}
                 </Link>
