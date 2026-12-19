@@ -475,10 +475,29 @@ html {
   inset: 0 0 16%;
   overflow: hidden;
 }
+.club-frame,
+.club-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.club-frame {
+  background: #0a0a0c;
+}
+.club-frame[data-ready='false'] {
+  opacity: 0;
+}
+.club-frame + .club-frame[data-ready='true'] {
+  animation: photo-in 850ms cubic-bezier(0.38, 0, 0.26, 1) backwards;
+}
+/* 빠르게 넘기면 직전 전환을 그 시점에 멈추고 새 사진만 겹친다. */
+.club-frame[aria-hidden='true'] {
+  animation-play-state: paused;
+}
 .club-shot img {
   filter: saturate(0.88) contrast(1.15);
 }
-.club-shot::after {
+.club-photo::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -636,7 +655,7 @@ html {
     scale: 1.18;
     transform-origin: 54% 15%;
   }
-  .club-shot::after {
+  .club-photo::after {
     background:
       linear-gradient(90deg, #0a0a0c, #0a0a0cb5 24%, transparent 50%),
       linear-gradient(0deg, #0a0a0cd9, transparent 33%);
@@ -649,11 +668,12 @@ html {
     margin-left: -0.015em;
   }
   /* 왼쪽에 얼굴이 있는 사진은 팀 이름과 겹치지 않게 오른쪽으로 옮긴다. */
-  .club-shot[data-number='2'],
-  .club-shot[data-number='8'],
-  .club-shot[data-number='61'],
-  .club-shot[data-number='95'] {
-    width: min(54%, 960px);
+  .club-photo[data-number='2'],
+  .club-photo[data-number='8'],
+  .club-photo[data-number='61'],
+  .club-photo[data-number='95'] {
+    left: auto;
+    width: min(54vw, 960px);
   }
 }
 /* 선수 사진 위에 헤더가 남긴 여백이 생기지 않도록 함께 펼친다. */
@@ -679,25 +699,8 @@ html {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .club-shot .sweep {
-    position: absolute;
-    inset-block: 0;
-    left: -50%;
-    width: 24%;
-    transform: skew(-16deg);
-    border-left: 6px solid #ee2634;
-    background: linear-gradient(
-      90deg,
-      transparent 5%,
-      #dd1726 5% 23%,
-      #df192855 23%,
-      transparent
-    );
-    animation: swing-wipe 0.65s cubic-bezier(0.55, 0, 0.22, 1) both;
-    visibility: hidden;
-  }
-  .club-shot img {
-    animation: photo-in 0.72s cubic-bezier(0.22, 0.75, 0.23, 1) both;
+  .club-caption {
+    animation: photo-in 540ms ease-in-out backwards;
   }
   .club-name {
     animation: print-name 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -709,12 +712,10 @@ html {
 }
 @keyframes photo-in {
   from {
-    opacity: 0.35;
-    transform: scale(1.055);
+    opacity: 0;
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 @keyframes print-name {
@@ -725,15 +726,5 @@ html {
   to {
     clip-path: inset(0 -6% 0 -6%);
     transform: skewX(-9deg);
-  }
-}
-
-@keyframes swing-wipe {
-  from {
-    visibility: visible;
-  }
-  to {
-    transform: translateX(770%) skew(-16deg);
-    visibility: hidden;
   }
 }

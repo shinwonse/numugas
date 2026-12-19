@@ -8,6 +8,7 @@ import Link from 'next/link';
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -15,6 +16,7 @@ import {
 } from 'react';
 
 type Photo = { number: number; name: string; src: string };
+type Frame = { id: number; photo: Photo };
 const SLIDE_MS = 3000;
 const SIZES = '(min-width: 768px) 65vw, 100vw';
 
@@ -48,7 +50,7 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
   // 정적 홈을 방문할 때마다 브라우저에서 첫 사진부터 새로 뽑는다.
   const [order, setOrder] = useState<Photo[] | null>(null);
   const [requested, setRequested] = useState(0);
-  const [shown, setShown] = useState<number>();
+  const [frames, setFrames] = useState<Frame[]>([]);
   const [paused, setPaused] = useState(true);
   const [visible, setVisible] = useState(false);
   const { ref, isInView } = useIntersectionObserver({
@@ -61,7 +63,7 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
     // 첫 화면에서 '이전'을 누른 뒤 '다음'을 누르면 같은 사진으로 돌아온다.
     setOrder([...first, ...first]);
     setRequested(first.length);
-    setShown(undefined);
+    setFrames([]);
   }, [photos]);
 
   useEffect(() => {
@@ -84,7 +86,17 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
 
   const count = (order?.length ?? 0) / 2;
   const target = order?.[requested];
-  const current = photos.find((p) => p.number === shown) ?? target;
+  const latest = frames.at(-1);
+  const shown = latest?.photo.number;
+  const current = latest?.photo ?? target;
+  // 같은 선수로 빠르게 되돌아와도 아직 전환 중인 사진과 구분한다.
+  const pending = useMemo(
+    () =>
+      target && target.number !== latest?.photo.number
+        ? { id: (latest?.id ?? 0) + 1, photo: target }
+        : null,
+    [latest, target],
+  );
   const previous = useCallback(() => {
     if (count > 1) setRequested((i) => (i === 0 ? count - 1 : i - 1));
   }, [count]);
@@ -154,6 +166,23 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
     [next, previous],
   );
 
+  const onLoad = useCallback(
+    (e: SyntheticEvent<HTMLImageElement>) => {
+      const img = e.currentTarget;
+      if (
+        !img.isConnected ||
+        pending?.photo.number !== Number(img.dataset.number)
+      )
+        return;
+      setFrames((items) => [...items, pending]);
+    },
+    [pending],
+  );
+  const finishFade = useCallback((e: SyntheticEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    const id = Number(e.currentTarget.dataset.frame);
+    setFrames((items) => items.filter((item) => item.id >= id));
+  }, []);
   const onError = useCallback(
     (e: SyntheticEvent<HTMLImageElement>) => {
       const number = Number(e.currentTarget.dataset.number);
@@ -163,14 +192,12 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
       const index = order.slice(0, requested).filter(keep).length;
       setOrder(remaining);
       setRequested(index === remaining.length ? 0 : index);
-      if (shown === number) setShown(undefined);
+      setFrames((items) =>
+        items.filter((item) => item.photo.number !== number),
+      );
     },
-    [count, order, requested, shown],
+    [count, order, requested],
   );
-  const onLoad = useCallback((e: SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    if (img.isConnected) setShown(Number(img.dataset.number));
-  }, []);
 
   return (
     <>
@@ -178,43 +205,53 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
         ref={ref as React.RefObject<HTMLDivElement>}
         className="club-shot"
         data-number={current?.number}
-        aria-busy={target !== current}
+        aria-busy={!!pending}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
       >
-        {/* 새 사진이 디코딩되기 전에는 기존 사진과 선수 링크를 함께 유지한다. */}
-        {photos
-          .filter((p) => p === current || p === target)
-          .map((photo) => (
-            <Image
-              key={photo.number}
-              data-number={photo.number}
-              src={photo.src}
-              alt={photo.name + ' 경기 사진'}
-              fill
-              sizes={SIZES}
-              priority={shown == null}
-              loading="eager"
-              className={
-                photo === current
-                  ? 'object-cover ' +
+        {/* 새 사진이 완전히 불투명해질 때까지 아래 사진을 유지해 밝기가 꺼지지 않게 한다. */}
+        {(pending ? [...frames, pending] : frames).map((frame) => {
+          const { id, photo } = frame;
+          return (
+            <div
+              key={String(id) + '-' + String(photo.number)}
+              className="club-frame"
+              data-frame={id}
+              data-ready={frame !== pending}
+              aria-hidden={frame !== latest}
+              onAnimationEnd={finishFade}
+            >
+              <div className="club-photo" data-number={photo.number}>
+                <Image
+                  data-number={photo.number}
+                  src={photo.src}
+                  alt={photo.name + ' 경기 사진'}
+                  fill
+                  sizes={SIZES}
+                  priority={shown == null}
+                  loading="eager"
+                  className={
+                    'object-cover ' +
                     (focus[photo.number] ?? 'object-[50%_22%]')
-                  : 'hidden'
-              }
-              onLoad={onLoad}
-              onError={onError}
-            />
-          ))}
+                  }
+                  onLoad={onLoad}
+                  onError={onError}
+                />
+              </div>
+            </div>
+          );
+        })}
         {!current && (order || !photos.length) && (
-          <Image
-            src="/stadium.jpg"
-            alt=""
-            fill
-            priority
-            className="object-cover"
-          />
+          <div className="club-photo">
+            <Image
+              src="/stadium.jpg"
+              alt=""
+              fill
+              priority
+              className="object-cover"
+            />
+          </div>
         )}
-        {shown != null && <span aria-hidden key={shown} className="sweep" />}
       </div>
       {current && (
         <div className="club-controls page-container">
@@ -223,10 +260,15 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
             aria-live={paused ? 'polite' : 'off'}
             className="mr-3 flex items-center gap-2 py-2 text-sm font-bold hover:underline"
           >
-            <span className="font-score text-lg tracking-wide">
-              #{current.number}
-            </span>{' '}
-            {current.name}
+            <span
+              key={current.number}
+              className="club-caption flex items-center gap-2"
+            >
+              <span className="font-score text-lg tracking-wide">
+                #{current.number}
+              </span>{' '}
+              {current.name}
+            </span>
           </Link>
           {count > 1 && (
             <>
