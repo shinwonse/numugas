@@ -78,25 +78,20 @@ function useHeaderMode(pathname: string) {
   const [mode, setMode] = useState<HeaderMode>('top');
 
   useLayoutEffect(() => {
-    // iOS에서 페이지 끝을 당겼다가 놓는 동작은 방향 전환에서 제외한다.
-    const position = () =>
-      Math.max(
-        0,
-        Math.min(
-          window.scrollY,
-          document.documentElement.scrollHeight - window.innerHeight,
-        ),
+    const update = trackHeader(window.scrollY);
+    const readMode = () =>
+      update(
+        window.scrollY,
+        document.documentElement.scrollHeight - window.innerHeight,
       );
-    const start = position();
-    const update = trackHeader(start);
-    let current = update(start);
+    let current = readMode();
     setMode(current);
     let frame = 0;
     const onScroll = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const next = update(position());
+        const next = readMode();
         if (current !== next) {
           current = next;
           setMode(next);
@@ -104,8 +99,10 @@ function useHeaderMode(pathname: string) {
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       cancelAnimationFrame(frame);
     };
   }, [pathname]);
