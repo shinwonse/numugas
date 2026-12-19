@@ -46,6 +46,8 @@ const nextConfig = {
     ];
   },
   experimental: {
+    // 첫 사진을 고르는 인라인 스크립트가 별도의 CSS 요청을 기다리지 않게 한다.
+    inlineCss: true,
     viewTransition: true,
   },
 };
