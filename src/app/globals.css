@@ -497,6 +497,10 @@ html {
 .club-shot img {
   filter: saturate(0.88) contrast(1.15);
 }
+.club-preview img {
+  width: 100%;
+  height: 100%;
+}
 .club-photo::after {
   content: '';
   position: absolute;
@@ -668,10 +672,14 @@ html {
     margin-left: -0.015em;
   }
   /* 왼쪽에 얼굴이 있는 사진은 팀 이름과 겹치지 않게 오른쪽으로 옮긴다. */
-  .club-photo[data-number='2'],
-  .club-photo[data-number='8'],
-  .club-photo[data-number='61'],
-  .club-photo[data-number='95'] {
+  .club-photo:has(
+      img:is(
+          [data-number='2'],
+          [data-number='8'],
+          [data-number='61'],
+          [data-number='95']
+        )
+    ) {
     left: auto;
     width: min(54vw, 960px);
   }
@@ -703,11 +711,11 @@ html {
     animation: photo-in 540ms ease-in-out backwards;
   }
   .club-name {
-    animation: print-name 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: print-name 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .club-copy p,
   .roster-link {
-    animation: row-in 0.55s 0.08s both;
+    animation: row-in 0.4s both;
   }
 }
 @keyframes photo-in {

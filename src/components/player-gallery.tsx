@@ -35,8 +35,9 @@ const startPhoto = `
     if (!first) return;
     script.firstPlayer = first[0];
     if (!first[1]) return;
-    const image = new Image();
-    image.fetchPriority = 'high';
+    const image = script.previousElementSibling.firstElementChild;
+    image.dataset.number = first[0];
+    image.className = first[3];
     image.src = first[matchMedia('(min-width: 768px)').matches ? 2 : 1];
   })();
 `;
@@ -67,6 +68,10 @@ const focus: Partial<Record<number, string>> = {
   95: 'object-[50%_45%] md:object-[50%_21%]',
   96: 'object-[50%_12%]',
 };
+
+function photoClass(number: number) {
+  return 'object-cover ' + (focus[number] ?? 'object-[50%_22%]');
+}
 
 export function PlayerGallery({ photos }: { photos: Photo[] }) {
   // 정적 홈을 방문할 때마다 브라우저에서 첫 사진부터 새로 뽑는다.
@@ -243,14 +248,26 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
       >
-        {!order && photos.length > 0 && (
-          <script
-            ref={bootstrap}
-            data-sources={JSON.stringify(
-              photos.map((p) => [p.number, ...(p.variants ?? [])]),
-            )}
-            dangerouslySetInnerHTML={photoScript}
-          />
+        {shown == null && photos.length > 0 && (
+          <>
+            {/* 초기 HTML 전용 사진. 인라인 스크립트가 이 한 요소의 src와 구도를
+                먼저 채우고, 동일한 갤러리 사진이 준비되면 교체한다. */}
+            <div className="club-photo club-preview" aria-hidden>
+              <img alt="" fetchPriority="high" suppressHydrationWarning />
+            </div>
+            <script
+              ref={bootstrap}
+              data-sources={JSON.stringify(
+                photos.map((p) => [
+                  p.number,
+                  p.variants?.[0],
+                  p.variants?.[1],
+                  photoClass(p.number),
+                ]),
+              )}
+              dangerouslySetInnerHTML={photoScript}
+            />
+          </>
         )}
         {/* 새 사진이 완전히 불투명해질 때까지 아래 사진을 유지해 밝기가 꺼지지 않게 한다. */}
         {(pending ? [...frames, pending] : frames).map((frame) => {
@@ -278,12 +295,9 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
                   alt={photo.name + ' 경기 사진'}
                   fill
                   sizes={SIZES}
-                  fetchPriority={shown == null ? 'high' : 'auto'}
+                  fetchPriority={id === 1 ? 'high' : 'auto'}
                   loading="eager"
-                  className={
-                    'object-cover ' +
-                    (focus[photo.number] ?? 'object-[50%_22%]')
-                  }
+                  className={photoClass(photo.number)}
                   onLoad={onLoad}
                   onError={onError}
                 />
