@@ -1,24 +1,12 @@
 import { getCachedPlayersData } from '@/lib/fetchers/players';
+import { galleryPhotos } from '@/lib/photo-order';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { PlayerGallery } from './player-gallery';
 
-// 왼쪽을 향한 타자, 와인드업, 송구, 타격 준비 순으로 선별한 사진과 초점.
-const shots = [
-  { number: 96, focus: 'object-[50%_12%]' },
-  { number: 11, focus: 'object-[50%_90%] md:object-[50%_48%]' },
-  { number: 95, focus: 'object-[50%_45%] md:object-[50%_21%]' },
-  { number: 2, focus: 'object-[50%_65%] md:object-[50%_47%]' },
-];
-
 export async function HeroSection() {
   const players = await getCachedPlayersData().catch(() => []);
-  const photos = shots.flatMap(({ number, focus }) => {
-    const player = players.find((p) => p.number === number);
-    return player?.photo_url?.trim()
-      ? [{ number, focus, name: player.name, src: player.photo_url }]
-      : [];
-  });
+  const photos = galleryPhotos(players);
 
   return (
     <section className="club-hero" aria-label="구단 소개">

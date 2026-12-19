@@ -404,8 +404,18 @@ html {
 .club-controls button + button {
   border-left: none;
 }
+@media (max-width: 767px) {
+  .club-controls .club-playback {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 44px;
+    border: 0;
+    background: #09090bbf;
+  }
+}
 .club-controls button:hover {
-  background: #ffffff30;
+  background: #27272ad9;
 }
 @media (max-width: 359px) {
   .roster-link {
@@ -455,6 +465,8 @@ html {
   }
   /* 왼쪽에 얼굴이 있는 사진은 팀 이름과 겹치지 않게 오른쪽으로 옮긴다. */
   .club-shot[data-number='2'],
+  .club-shot[data-number='8'],
+  .club-shot[data-number='61'],
   .club-shot[data-number='95'] {
     width: min(54%, 960px);
   }
