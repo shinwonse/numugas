@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import clubMark from './club-mark.webp';
 
 export function ClubBrand() {
   return (
@@ -10,9 +11,10 @@ export function ClubBrand() {
     >
       <Image
         alt=""
-        loading="eager"
-        decoding="sync"
-        src={process.env.NEXT_PUBLIC_CLUB_MARK ?? '/logo.webp'}
+        src={clubMark}
+        unoptimized
+        preload
+        fetchPriority="high"
         width={64}
         height={64}
         className="-ml-2 size-14 md:size-16"

@@ -1,16 +1,5 @@
-import sharp from 'sharp';
-
-// 모든 페이지에서 첫 화면에 표시되는 작은 엠블럼은 별도 요청 없이 그린다.
-const mark = await sharp('public/logo.webp')
-  .resize(128, 128)
-  .webp({ quality: 85 })
-  .toBuffer();
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: {
-    NEXT_PUBLIC_CLUB_MARK: 'data:image/webp;base64,' + mark.toString('base64'),
-  },
   // 개발 서버(.next)를 띄운 채 검증용 빌드를 따로 돌릴 때 NEXT_DIST_DIR로 출력 폴더를 분리한다
   distDir: process.env.NEXT_DIST_DIR || '.next',
   // 개발 도구 배지가 작은 화면에서 하단 홈 버튼을 가리지 않게 한다.

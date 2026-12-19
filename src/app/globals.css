@@ -193,6 +193,13 @@ html {
   }
 }
 
+/* 제목은 첫 프레임부터 읽을 수 있게 유지한다. */
+@keyframes heading-in {
+  from {
+    transform: translateY(4px);
+  }
+}
+
 /* 글자가 아래에서 밀려 올라오는 등장 (overflow-hidden 부모와 함께 쓴다) */
 @keyframes rise-in {
   from {

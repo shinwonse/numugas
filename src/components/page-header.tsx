@@ -27,10 +27,7 @@ export function PageHeader({
       )}
       <h1 className="overflow-hidden pb-1">
         <span
-          className="block text-3xl font-extrabold tracking-tight text-white md:text-4xl"
-          style={{
-            animation: 'rise-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both',
-          }}
+          className="block text-3xl font-extrabold tracking-tight text-white motion-safe:animate-[heading-in_.35s_ease-out_both] md:text-4xl"
         >
           {title}
         </span>
