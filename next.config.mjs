@@ -15,6 +15,19 @@ const nextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: '/roster/:file*.avif',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+    ];
+  },
   // 리그 필터가 쿼리(?league=)에서 경로로 바뀌어, 예전 링크를 새 주소로 보낸다
   async redirects() {
     return [

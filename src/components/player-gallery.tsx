@@ -15,10 +15,32 @@ import {
   type SyntheticEvent,
 } from 'react';
 
-type Photo = { number: number; name: string; src: string };
+type Photo = {
+  number: number;
+  name: string;
+  src: string;
+  variants?: [string, string];
+};
 type Frame = { id: number; photo: Photo };
 const SLIDE_MS = 3000;
 const SIZES = '(min-width: 768px) 65vw, 100vw';
+
+// 정적 HTML을 읽을 때 첫 장을 뽑아 React 실행 전부터 요청한다.
+// 데이터는 React가 이스케이프한 속성으로만 전달한다.
+const startPhoto = `
+  (() => {
+    const script = document.currentScript;
+    const sources = JSON.parse(script.dataset.sources);
+    const first = sources[Math.floor(Math.random() * sources.length)];
+    if (!first) return;
+    script.firstPlayer = first[0];
+    if (!first[1]) return;
+    const image = new Image();
+    image.fetchPriority = 'high';
+    image.src = first[matchMedia('(min-width: 768px)').matches ? 2 : 1];
+  })();
+`;
+const photoScript = { __html: startPhoto };
 
 // 사진 구도에 따른 초점 보정만 적용한다. 새 선수도 기본 구도로 바로 표시된다.
 const focus: Partial<Record<number, string>> = {
@@ -53,6 +75,7 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
   const [frames, setFrames] = useState<Frame[]>([]);
   const [paused, setPaused] = useState(true);
   const [visible, setVisible] = useState(false);
+  const bootstrap = useRef<HTMLScriptElement & { firstPlayer?: number }>(null);
   const { ref, isInView } = useIntersectionObserver({
     once: false,
     threshold: 0,
@@ -60,6 +83,9 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
 
   useEffect(() => {
     const first = shufflePhotos(photos);
+    const selected = bootstrap.current?.firstPlayer;
+    const index = first.findIndex((photo) => photo.number === selected);
+    if (index > 0) [first[0], first[index]] = [first[index], first[0]];
     // 첫 화면에서 '이전'을 누른 뒤 '다음'을 누르면 같은 사진으로 돌아온다.
     setOrder([...first, ...first]);
     setRequested(first.length);
@@ -124,16 +150,24 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
     // 현재 사진이 보이는 동안 다음 한 장만 같은 해상도로 미리 받는다.
     const upcoming = order?.[requested + 1];
     if (upcoming) {
-      const { props } = getImageProps({
-        src: upcoming.src,
-        alt: '',
-        fill: true,
-        sizes: SIZES,
-      });
       const preload = new window.Image();
-      preload.sizes = SIZES;
-      preload.srcset = props.srcSet ?? '';
-      preload.src = props.src;
+      preload.fetchPriority = 'low';
+      if (upcoming.variants) {
+        preload.src =
+          upcoming.variants[
+            window.matchMedia('(min-width: 768px)').matches ? 1 : 0
+          ];
+      } else {
+        const { props } = getImageProps({
+          src: upcoming.src,
+          alt: '',
+          fill: true,
+          sizes: SIZES,
+        });
+        preload.sizes = SIZES;
+        preload.srcset = props.srcSet ?? '';
+        preload.src = props.src;
+      }
     }
     const timer = window.setTimeout(next, SLIDE_MS);
     return () => {
@@ -209,6 +243,15 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
       >
+        {!order && photos.length > 0 && (
+          <script
+            ref={bootstrap}
+            data-sources={JSON.stringify(
+              photos.map((p) => [p.number, ...(p.variants ?? [])]),
+            )}
+            dangerouslySetInnerHTML={photoScript}
+          />
+        )}
         {/* 새 사진이 완전히 불투명해질 때까지 아래 사진을 유지해 밝기가 꺼지지 않게 한다. */}
         {(pending ? [...frames, pending] : frames).map((frame) => {
           const { id, photo } = frame;
@@ -221,14 +264,21 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
               aria-hidden={frame !== latest}
               onAnimationEnd={finishFade}
             >
-              <div className="club-photo" data-number={photo.number}>
+              <picture className="club-photo" data-number={photo.number}>
+                {photo.variants && (
+                  <source
+                    media="(min-width: 768px)"
+                    srcSet={photo.variants[1]}
+                  />
+                )}
                 <Image
                   data-number={photo.number}
-                  src={photo.src}
+                  src={photo.variants?.[0] ?? photo.src}
+                  unoptimized={!!photo.variants}
                   alt={photo.name + ' 경기 사진'}
                   fill
                   sizes={SIZES}
-                  priority={shown == null}
+                  fetchPriority={shown == null ? 'high' : 'auto'}
                   loading="eager"
                   className={
                     'object-cover ' +
@@ -237,7 +287,7 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
                   onLoad={onLoad}
                   onError={onError}
                 />
-              </div>
+              </picture>
             </div>
           );
         })}

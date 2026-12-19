@@ -37,7 +37,7 @@ function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
               src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
               alt=""
               fill
-              sizes="(min-width: 1280px) 1216px, 100vw"
+              sizes="(min-width: 1280px) 696px, (min-width: 768px) 56vw, 100vw"
               className="object-cover transition-opacity group-hover:opacity-80"
             />
             <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-red-600 shadow-lg transition-transform group-hover:scale-110 motion-reduce:transition-none">
@@ -50,6 +50,7 @@ function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
         <h3 className="text-xl font-semibold text-white mb-2">{video.title}</h3>
         <p className="text-sm text-zinc-400">
           {new Date(video.publishedAt).toLocaleDateString('ko-KR', {
+            timeZone: 'Asia/Seoul',
             year: 'numeric',
             month: 'long',
             day: 'numeric',

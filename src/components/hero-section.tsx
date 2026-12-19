@@ -1,12 +1,20 @@
 import { getCachedPlayersData } from '@/lib/fetchers/players';
 import { galleryPhotos } from '@/lib/photo-order';
 import { ArrowRight } from 'lucide-react';
+import { readFile } from 'node:fs/promises';
 import Link from 'next/link';
 import { PlayerGallery } from './player-gallery';
 
 export async function HeroSection() {
-  const players = await getCachedPlayersData().catch(() => []);
-  const photos = galleryPhotos(players);
+  const [players, manifest] = await Promise.all([
+    getCachedPlayersData().catch(() => []),
+    readFile(process.cwd() + '/.roster-images.json', 'utf8').catch(() => '{}'),
+  ]);
+  const variants = JSON.parse(manifest) as Record<string, [string, string]>;
+  const photos = galleryPhotos(players).map((photo) => ({
+    ...photo,
+    variants: variants[photo.src],
+  }));
 
   return (
     <section className="club-hero" aria-label="구단 소개">
