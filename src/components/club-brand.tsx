@@ -11,7 +11,7 @@ export function ClubBrand() {
       <Image
         alt=""
         loading="eager"
-        src="/logo.webp"
+        src={process.env.NEXT_PUBLIC_CLUB_MARK ?? '/logo.webp'}
         width={64}
         height={64}
         className="-ml-2 size-14 md:size-16"

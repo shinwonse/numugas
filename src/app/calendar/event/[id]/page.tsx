@@ -20,6 +20,19 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const item = await fetchCalendarItem((await params).id);
+  // 기존 공개 리그 경기 결과만 검색에 노출하고 팀에서 등록한 일정은 제외한다.
+  if (
+    item?.kind === 'game' &&
+    item.id.startsWith('game-') &&
+    item.result &&
+    item.score
+  ) {
+    const date = toKstDateKey(item.startsAt);
+    return {
+      title: `${date} ${item.title} 경기 결과`,
+      description: `${date} 담장NUMUGAS와 ${item.opponent}의 경기 결과, 스코어와 상대 전적을 확인하세요.`,
+    };
+  }
   return {
     title: item ? `${item.title} - 구단 캘린더` : '구단 캘린더',
     robots: { index: false },

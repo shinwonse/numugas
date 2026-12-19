@@ -528,18 +528,6 @@ html {
     padding-top: 180px;
   }
 }
-.uniform-stripes {
-  display: inline-block;
-  margin-left: 3px;
-  width: 22px;
-  height: 14px;
-  transform: skew(-22deg);
-  background: repeating-linear-gradient(
-    to right,
-    #ff383f 0 5px,
-    transparent 5px 8px
-  );
-}
 .club-name {
   font-size: clamp(4rem, 21.5vw, 7.5rem);
   line-height: 1.14;

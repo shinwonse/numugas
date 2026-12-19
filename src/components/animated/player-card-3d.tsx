@@ -46,7 +46,9 @@ export function PlayerCard3D({ player, index }: PlayerCard3DProps) {
               hasPhoto ? 'object-cover object-top' : 'object-contain p-10 opacity-30',
             )}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-            priority={index < 4}
+            unoptimized={player.photo.startsWith('/roster/')}
+            loading={index < 4 ? 'eager' : 'lazy'}
+            fetchPriority={index < 2 ? 'high' : 'auto'}
           />
 
           {/* 사진 아래쪽을 어둡게 눌러 이름과 번호가 읽히게 한다 */}
@@ -70,9 +72,9 @@ export function PlayerCard3D({ player, index }: PlayerCard3DProps) {
             <p className="text-xs font-semibold text-zinc-300">
               {player.position}
             </p>
-            <h3 className="mt-0.5 truncate text-lg font-bold text-white sm:text-xl">
+            <h2 className="mt-0.5 truncate text-lg font-bold text-white sm:text-xl">
               {player.name}
-            </h3>
+            </h2>
           </div>
 
           {/* 하단 붉은 선: 호버하면 왼쪽부터 그어진다 */}

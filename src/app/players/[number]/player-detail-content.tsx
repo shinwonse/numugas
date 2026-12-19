@@ -58,12 +58,14 @@ interface CareerData {
 
 interface PlayerDetailContentProps {
   player: Player;
+  portrait?: string;
   batterCareer: CareerData;
   pitcherCareer: CareerData;
 }
 
 export function PlayerDetailContent({
   player,
+  portrait,
   batterCareer,
   pitcherCareer,
 }: PlayerDetailContentProps) {
@@ -113,7 +115,9 @@ export function PlayerDetailContent({
                 className="group relative block h-[clamp(310px,51svh,580px)] w-full cursor-zoom-in overflow-hidden lg:h-full"
               >
                 <Image
-                  src={player.photo}
+                  src={portrait ?? player.photo}
+                  unoptimized={!!portrait}
+                  fetchPriority="high"
                   alt={player.name}
                   fill
                   priority

@@ -44,13 +44,18 @@ async function prepare(src) {
     .slice(0, 20);
   const image = sharp(buffer).rotate();
   const files = [];
-  for (const width of [720, 1440]) {
+  for (const width of [720, 1440, 360]) {
     const name = hash + '-' + width + '.avif';
     const cached = cache + '/' + name;
     if (existsSync(cached)) {
       reused++;
     } else {
-      const resized = image.clone().resize({ width, withoutEnlargement: true });
+      const resized = image.clone().resize({
+        width,
+        height: width === 360 ? 480 : undefined,
+        position: 'top',
+        withoutEnlargement: true,
+      });
       let data = await resized.avif({ quality: 45, effort: 2 }).toBuffer();
       if (data.length > (width === 720 ? 55000 : 155000)) {
         data = await resized.avif({ quality: 35, effort: 3 }).toBuffer();

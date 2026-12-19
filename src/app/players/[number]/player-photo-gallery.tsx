@@ -68,7 +68,7 @@ export function PlayerPhotoGallery({
           <span className="sr-only">갤러리</span>
         </h2>
         {photos.length > 0 && (
-          <span className="text-[10px] tracking-wider text-neutral-500">
+          <span className="text-[10px] tracking-wider text-neutral-400">
             {photos.length}
             {query.hasNextPage ? '+' : ''}
           </span>

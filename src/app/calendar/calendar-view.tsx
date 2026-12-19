@@ -240,14 +240,17 @@ export function CalendarView({
                     key={dateKey}
                     className="relative min-h-[52px] md:min-h-24 min-w-0 border-b border-r border-white/5 last:border-r-0"
                   >
-                    {/* 칸 전체: 이 날짜로 일정 추가 */}
+                    {/* 일정이 있으면 날짜 부분만 추가 버튼으로 남겨 상세 링크와 분리한다. */}
                     <button
                       type="button"
                       onClick={() => {
                         admin.openCreate(dateKey);
                       }}
                       aria-label={`${String(shown.month)}월 ${String(day)}일에 일정 추가`}
-                      className="absolute inset-0 cursor-pointer transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none"
+                      className={cn(
+                        'absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none',
+                        dayItems.length ? 'h-7 md:h-9' : 'bottom-0',
+                      )}
                     />
 
                     {/* 칸 위의 내용. 일정 칩만 클릭을 받고 나머지는 아래 버튼으로 통과시킨다 */}
@@ -282,7 +285,7 @@ export function CalendarView({
                           title={item.title}
                           className={cn(
                             'pointer-events-auto block rounded-sm text-center md:text-left',
-                            'md:px-1.5 py-0.5 md:py-1 text-[11px] md:text-xs font-semibold leading-4',
+                            'md:px-1.5 py-1.5 text-[11px] md:text-xs font-semibold leading-4',
                             'transition-opacity hover:opacity-80',
                             item.kind === 'game' && item.result
                               ? RESULT_STYLES[item.result]

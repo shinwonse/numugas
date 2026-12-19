@@ -1,28 +1,27 @@
 import { getCachedPlayersData } from '@/lib/fetchers/players';
 import { galleryPhotos } from '@/lib/photo-order';
 import { ArrowRight } from 'lucide-react';
-import { readFile } from 'node:fs/promises';
+import { getRosterImages } from '@/lib/roster-images';
 import Link from 'next/link';
 import { PlayerGallery } from './player-gallery';
 
 export async function HeroSection() {
-  const [players, manifest] = await Promise.all([
+  const [players, variants] = await Promise.all([
     getCachedPlayersData().catch(() => []),
-    readFile(process.cwd() + '/.roster-images.json', 'utf8').catch(() => '{}'),
+    getRosterImages(),
   ]);
-  const variants = JSON.parse(manifest) as Record<string, [string, string]>;
-  const photos = galleryPhotos(players).map((photo) => ({
-    ...photo,
-    variants: variants[photo.src],
-  }));
+  const photos = galleryPhotos(players).map((photo) => {
+    const files = variants[photo.src];
+    const sizes: [string, string] | undefined = files && [files[0], files[1]];
+    return { ...photo, variants: sizes };
+  });
 
   return (
     <section className="club-hero" aria-label="구단 소개">
       <PlayerGallery photos={photos} />
       <div className="page-container relative pointer-events-none">
         <div className="club-copy">
-          <p className="flex items-center gap-3 text-xs font-bold tracking-[.19em] md:text-sm">
-            <span className="uniform-stripes" aria-hidden />
+          <p className="text-xs font-bold tracking-[.19em] md:text-sm">
             DAMJANG BASEBALL CLUB
           </p>
           <h1 aria-label="담장NUMUGAS" className="club-name">

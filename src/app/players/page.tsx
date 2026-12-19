@@ -1,5 +1,6 @@
 import { MeshGradientBackground } from '@/components/mesh-gradient-background';
 import { getCachedPlayersData } from '@/lib/fetchers/players';
+import { getRosterImages } from '@/lib/roster-images';
 import type { Metadata } from 'next/types';
 import type { Player } from './components/player-card';
 import PlayerPositionSection from './components/player-position-section';
@@ -15,10 +16,13 @@ export default async function PlayersPage() {
   let error: string | null = null;
 
   try {
-    // 이미 DB에서 정렬되어 있으므로 추가 정렬 불필요
-    players = (await getCachedPlayersData()).map((p) => ({
+    const [roster, images] = await Promise.all([
+      getCachedPlayersData(),
+      getRosterImages(),
+    ]);
+    players = roster.map((p) => ({
       ...p,
-      photo: p.photo_url,
+      photo: images[p.photo_url]?.[2] ?? p.photo_url,
       stats: {},
     }));
   } catch (e) {
