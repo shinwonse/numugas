@@ -2,10 +2,20 @@ import { FloatingNav } from '@/components/floating-nav';
 import { QueryClientProviderWrapper } from '@/components/query-client-provider-wrapper';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
+import localFont from 'next/font/local';
 import type { Metadata, Viewport } from 'next/types';
 import type React from 'react';
 import '@fontsource/anton/latin-400.css';
 import './globals.css';
+
+// 모든 정적 페이지가 쓰는 한글과 숫자를 헤더에서 미리 요청한다.
+const clubText = localFont({
+  src: './club-text.woff2',
+  weight: '100 900',
+  variable: '--font-club-text',
+  display: 'swap',
+  adjustFontFallback: false,
+});
 
 // iOS 홈 화면 앱(black-translucent)에서 safe-area-inset 값을 쓰기 위해 cover로 설정
 export const viewport: Viewport = {
@@ -142,7 +152,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html className={clubText.variable} lang="ko" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#000000" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

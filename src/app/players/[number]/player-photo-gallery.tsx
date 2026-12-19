@@ -102,7 +102,7 @@ export function PlayerPhotoGallery({
               type="button"
               onClick={folderId ? retry : refreshFolders}
               disabled={folderQuery.isFetching || query.isFetching}
-              className="mt-4 text-xs text-neutral-600 underline underline-offset-4 hover:text-white disabled:opacity-40"
+              className="mt-4 min-h-11 px-3 text-xs text-neutral-400 underline underline-offset-4 hover:text-white disabled:opacity-40"
             >
               다시 확인
             </button>

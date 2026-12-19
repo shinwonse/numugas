@@ -2,15 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 정적 페이지 공통 글자는 한 파일에서 받고, 새 글자는 기기 글꼴로 표시한다. */
-@font-face {
-  font-family: 'Numugas Text';
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-  src: url('./club-text.woff2') format('woff2');
-}
-
 /* View Transitions API */
 @view-transition {
   navigation: auto;
