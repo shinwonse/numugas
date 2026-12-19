@@ -45,7 +45,7 @@ async function prepare(src) {
   const image = sharp(buffer).rotate();
   const files = [];
   for (const width of [720, 1440, 360]) {
-    const name = hash + '-' + width + '.avif';
+    const name = hash + (width === 720 ? '-portrait-v3' : '-' + width) + '.avif';
     const cached = cache + '/' + name;
     if (existsSync(cached)) {
       reused++;
@@ -57,7 +57,23 @@ async function prepare(src) {
         withoutEnlargement: true,
       });
       let data = await resized.avif({ quality: 45, effort: 2 }).toBuffer();
-      if (data.length > (width === 720 ? 55000 : 155000)) {
+      if (width === 720) {
+        // 모바일 첫 화면용. 세밀한 배경 때문에 큰 사진만 원본에서 다시 인코딩한다.
+        // 사진 확대에는 원본을 쓰므로 미리보기의 해상도만 조절한다.
+        for (const [size, quality] of [
+          [720, 38],
+          [640, 35],
+          [540, 34],
+          [520, 29],
+        ]) {
+          if (data.length <= 24 * 1024) break;
+          data = await image
+            .clone()
+            .resize({ width: size, withoutEnlargement: true })
+            .avif({ quality, effort: 5 })
+            .toBuffer();
+        }
+      } else if (data.length > 155000) {
         data = await resized.avif({ quality: 35, effort: 3 }).toBuffer();
       }
       await writeFile(cached, data);
