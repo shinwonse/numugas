@@ -119,9 +119,11 @@
 html {
   scroll-behavior: smooth;
   /* 하단 플로팅 네비에 가리지 않도록 본문 아래에 두는 여백 */
-  --nav-clearance: calc(4rem + env(safe-area-inset-bottom));
+  --nav-bottom: max(10px, env(safe-area-inset-bottom));
+  --nav-clearance: calc(4rem + var(--nav-bottom) + 12px);
   --header-height: calc(57px + env(safe-area-inset-top));
   scroll-padding-top: var(--header-height);
+  scroll-padding-bottom: var(--nav-clearance);
 }
 
 /* 모든 페이지 공통 콘텐츠 영역: 최대 너비와 좌우 여백을 한곳에서 맞춘다 */
@@ -282,6 +284,7 @@ html {
 }
 
 .club-header {
+  --bar-inset: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
   --header-y: 0px;
   --header-ease: 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
   position: sticky;
@@ -312,7 +315,10 @@ html {
     background-color var(--header-ease);
 }
 .club-header:not([data-mode='top'])::before {
-  inset: calc(env(safe-area-inset-top) + 4px) max(8px, 50% - 640px) 4px;
+  inset: calc(env(safe-area-inset-top) + 4px) var(--bar-inset) 4px;
+}
+.club-header:not([data-mode='top'])::before,
+.club-nav {
   background: rgb(15 15 19 / 88%);
   backdrop-filter: blur(22px) saturate(135%);
   border-radius: 15px;
@@ -381,12 +387,9 @@ html {
 }
 .club-nav {
   position: fixed;
-  bottom: 0;
-  inset-inline: 0;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: rgb(13 13 16 / 90%);
-  backdrop-filter: blur(22px) saturate(140%);
-  box-shadow: inset 0 1px #ffffff21;
+  bottom: var(--nav-bottom);
+  inset-inline: var(--bar-inset);
+  padding-inline: 4px;
 }
 .club-nav-items {
   position: relative;
@@ -421,6 +424,32 @@ html {
 .club-marker.is-dragging::before {
   width: 36px;
 }
+@media (max-width: 767px) {
+  .club-header::after {
+    content: '';
+    position: fixed;
+    inset: auto 0 0;
+    z-index: -1;
+    height: calc(var(--nav-bottom) + 2rem);
+    background: linear-gradient(transparent, #09090be6);
+    pointer-events: none;
+  }
+  .club-nav-items {
+    touch-action: pan-y pinch-zoom;
+  }
+  .club-marker {
+    inset-block: 4px;
+    border-radius: 11px;
+    background: #ffffff0d;
+  }
+  .club-marker::before {
+    margin-top: 1px;
+  }
+  .club-nav a {
+    border-radius: 12px;
+    outline-offset: -4px;
+  }
+}
 .club-hero {
   position: relative;
   isolation: isolate;
@@ -447,6 +476,15 @@ html {
 }
 .club-copy {
   padding: 220px 0 34px;
+}
+/* 짧은 화면에서도 사진 전환 버튼과 하단 메뉴 사이에 여백을 둔다. */
+@media (max-width: 767px) and (max-height: 599px) {
+  .club-hero {
+    min-height: 440px;
+  }
+  .club-copy {
+    padding-top: 180px;
+  }
 }
 .uniform-stripes {
   display: inline-block;
