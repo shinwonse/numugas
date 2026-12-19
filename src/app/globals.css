@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 홈에 자주 나오는 글자는 한 파일에서, 나머지는 기존 동적 서브셋에서 받는다. */
+/* 정적 페이지 공통 글자는 한 파일에서 받고, 새 글자는 기기 글꼴로 표시한다. */
 @font-face {
   font-family: 'Numugas Text';
   font-weight: 100 900;

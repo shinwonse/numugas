@@ -1,4 +1,4 @@
-"""Rebuild the optional home font after a production build.
+"""Rebuild the shared text font after a production build.
 
 python3 -m pip install 'fonttools[woff]'
 python3 scripts/subset-home-font.py
@@ -12,10 +12,11 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 build = Path(os.environ.get("NEXT_DIST_DIR", ".next"))
-page = (build / "server/app/index.html").read_text(encoding="utf-8")
-hangul = set(re.findall(r"[가-힣]", page))
+hangul = set()
+for page in (build / "server/app").rglob("*.html"):
+    hangul.update(re.findall(r"[가-힣]", page.read_text(encoding="utf-8")))
 if not hangul:
-    raise ValueError("No Korean text in the home page")
+    raise ValueError("No Korean text in built pages")
 
 source = Path("node_modules/pretendard/dist")
 font = TTFont(source / "web/variable/woff2/PretendardVariable.woff2", recalcTimestamp=False)

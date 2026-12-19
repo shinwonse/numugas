@@ -4,8 +4,6 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import type { Metadata, Viewport } from 'next/types';
 import type React from 'react';
-// 한글·영문·숫자를 한 글꼴로 맞춘다. 쓰인 글자 범위의 조각만 내려받는 dynamic subset
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/anton/latin-400.css';
 import './globals.css';
 

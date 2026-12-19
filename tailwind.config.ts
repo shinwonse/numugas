@@ -22,7 +22,6 @@ const config = {
       fontFamily: {
         sans: [
           '"Numugas Text"',
-          '"Pretendard Variable"',
           'Pretendard',
           '-apple-system',
           'BlinkMacSystemFont',
