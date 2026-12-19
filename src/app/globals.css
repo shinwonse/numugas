@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 홈에 자주 나오는 글자는 한 파일에서, 나머지는 기존 동적 서브셋에서 받는다. */
+@font-face {
+  font-family: 'Numugas Text';
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('./club-text.woff2') format('woff2');
+}
+
 /* View Transitions API */
 @view-transition {
   navigation: auto;

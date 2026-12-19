@@ -21,6 +21,7 @@ const config = {
     extend: {
       fontFamily: {
         sans: [
+          '"Numugas Text"',
           '"Pretendard Variable"',
           'Pretendard',
           '-apple-system',
