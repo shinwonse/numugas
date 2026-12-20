@@ -106,7 +106,7 @@ export default async function PlayerDetailPage({
   return (
     <PlayerDetailContent
       player={player}
-      portrait={images[player.photo]?.[0]}
+      portrait={images[player.photo]?.portrait}
       batterCareer={batterCareer}
       pitcherCareer={pitcherCareer}
     />

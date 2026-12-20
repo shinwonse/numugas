@@ -19,11 +19,11 @@ type Photo = {
   number: number;
   name: string;
   src: string;
-  variants?: [string, string];
+  gallery?: { src: string; srcSet: string; sizes: string };
 };
 type Frame = { id: number; photo: Photo };
 const SLIDE_MS = 3000;
-const SIZES = '(min-width: 768px) 65vw, 100vw';
+const SIZES = '(min-width: 768px) min(78vw, 1416px), 100vw';
 
 // 정적 HTML을 읽을 때 첫 장을 뽑아 React 실행 전부터 요청한다.
 // 데이터는 React가 이스케이프한 속성으로만 전달한다.
@@ -34,11 +34,14 @@ const startPhoto = `
     const first = sources[Math.floor(Math.random() * sources.length)];
     if (!first) return;
     script.firstPlayer = first[0];
-    if (!first[1]) return;
+    const gallery = first[1];
+    if (!gallery) return;
     const image = script.previousElementSibling.firstElementChild;
     image.dataset.number = first[0];
-    image.className = first[3];
-    image.src = first[matchMedia('(min-width: 768px)').matches ? 2 : 1];
+    image.className = first[2];
+    image.sizes = gallery.sizes;
+    image.srcset = gallery.srcSet;
+    image.src = gallery.src;
   })();
 `;
 const photoScript = { __html: startPhoto };
@@ -157,11 +160,10 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
     if (upcoming) {
       const preload = new window.Image();
       preload.fetchPriority = 'low';
-      if (upcoming.variants) {
-        preload.src =
-          upcoming.variants[
-            window.matchMedia('(min-width: 768px)').matches ? 1 : 0
-          ];
+      if (upcoming.gallery) {
+        preload.sizes = upcoming.gallery.sizes;
+        preload.srcset = upcoming.gallery.srcSet;
+        preload.src = upcoming.gallery.src;
       } else {
         const { props } = getImageProps({
           src: upcoming.src,
@@ -258,12 +260,7 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
             <script
               ref={bootstrap}
               data-sources={JSON.stringify(
-                photos.map((p) => [
-                  p.number,
-                  p.variants?.[0],
-                  p.variants?.[1],
-                  photoClass(p.number),
-                ]),
+                photos.map((p) => [p.number, p.gallery, photoClass(p.number)]),
               )}
               dangerouslySetInnerHTML={photoScript}
             />
@@ -282,16 +279,16 @@ export function PlayerGallery({ photos }: { photos: Photo[] }) {
               onAnimationEnd={finishFade}
             >
               <picture className="club-photo" data-number={photo.number}>
-                {photo.variants && (
+                {photo.gallery && (
                   <source
-                    media="(min-width: 768px)"
-                    srcSet={photo.variants[1]}
+                    sizes={photo.gallery.sizes}
+                    srcSet={photo.gallery.srcSet}
                   />
                 )}
                 <Image
                   data-number={photo.number}
-                  src={photo.variants?.[0] ?? photo.src}
-                  unoptimized={!!photo.variants}
+                  src={photo.gallery?.src ?? photo.src}
+                  unoptimized={!!photo.gallery}
                   alt={photo.name + ' 경기 사진'}
                   fill
                   sizes={SIZES}

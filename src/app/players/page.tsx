@@ -25,7 +25,7 @@ export default async function PlayersPage() {
     ]);
     players = roster.map((p) => ({
       ...p,
-      photo: images[p.photo_url]?.[2] ?? p.photo_url,
+      photo: images[p.photo_url]?.card ?? p.photo_url,
       stats: {},
     }));
   } catch (e) {

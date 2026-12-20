@@ -24,6 +24,38 @@ await mkdir(cache, { recursive: true });
 const variants = {};
 let reused = 0;
 
+// 원본에 가까운 마지막 단계는 하나만 남기고, 작은 원본을 확대하지 않는다.
+function galleryWidths(sourceWidth) {
+  const largest = Math.min(sourceWidth, 2288);
+  return [...[960, 1440].filter((width) => width * 1.15 < largest), largest];
+}
+
+async function prepareGallery(image, hash, save) {
+  // 카메라 방향 보정 후의 실제 픽셀 폭을 srcset에 표기한다.
+  const { width, height } = (await image.metadata()).autoOrient;
+  const candidates = [];
+  for (const size of galleryWidths(width)) {
+    const name = hash + '-gallery-v1-' + size + '.avif';
+    const src = await save(name, async () => {
+      const resized = image
+        .clone()
+        .resize({ width: size, withoutEnlargement: true });
+      const data = await resized.avif({ quality: 64, effort: 4 }).toBuffer();
+      // 노이즈가 많은 사진만 해상도를 유지한 채 압축률을 높인다.
+      if (data.length <= 300 * 1024) return data;
+      return resized.avif({ quality: 54, effort: 5 }).toBuffer();
+    });
+    candidates.push({ src, size });
+  }
+  return {
+    src: candidates[0].src,
+    srcSet: candidates
+      .map((item) => item.src + ' ' + item.size + 'w')
+      .join(', '),
+    ratio: width / height,
+  };
+}
+
 async function prepare(src) {
   const url = new URL(src);
   if (
@@ -44,13 +76,20 @@ async function prepare(src) {
     .digest('hex')
     .slice(0, 20);
   const image = sharp(buffer).rotate();
-  const files = [];
-  for (const width of [720, 1440, 360]) {
-    const name = hash + (width === 720 ? '-portrait-v3' : '-' + width) + '.avif';
+  async function save(name, encode) {
     const cached = cache + '/' + name;
     if (existsSync(cached)) {
       reused++;
     } else {
+      await writeFile(cached, await encode());
+    }
+    await copyFile(cached, output + '/' + name);
+    return '/roster/' + name;
+  }
+
+  function preview(width) {
+    const name = hash + (width === 720 ? '-portrait-v3' : '-360') + '.avif';
+    return save(name, async () => {
       const resized = image.clone().resize({
         width,
         height: width === 360 ? 480 : undefined,
@@ -59,7 +98,7 @@ async function prepare(src) {
       });
       let data = await resized.avif({ quality: 45, effort: 2 }).toBuffer();
       if (width === 720) {
-        // 모바일 첫 화면용. 세밀한 배경 때문에 큰 사진만 원본에서 다시 인코딩한다.
+        // 선수 상세 미리보기용. 세밀한 배경 때문에 큰 사진만 원본에서 다시 인코딩한다.
         // 사진 확대에는 원본을 쓰므로 미리보기의 해상도만 조절한다.
         for (const [size, quality] of [
           [720, 38],
@@ -77,12 +116,15 @@ async function prepare(src) {
       } else if (data.length > 155000) {
         data = await resized.avif({ quality: 35, effort: 3 }).toBuffer();
       }
-      await writeFile(cached, data);
-    }
-    await copyFile(cached, output + '/' + name);
-    files.push('/roster/' + name);
+      return data;
+    });
   }
-  variants[src] = files;
+
+  variants[src] = {
+    portrait: await preview(720),
+    card: await preview(360),
+    gallery: await prepareGallery(image, hash, save),
+  };
 }
 
 if (base && key) {
