@@ -22,7 +22,7 @@ function formatDay(iso: string) {
   const key = toKstDateKey(iso);
   const [y, m, d] = key.split('-').map(Number);
   const weekday = WEEKDAY_LABELS[new Date(`${key}T00:00:00Z`).getUTCDay()];
-  return `${y}년 ${m}월 ${d}일 (${weekday})`;
+  return `${String(y)}년 ${String(m)}월 ${String(d)}일 (${weekday})`;
 }
 
 /** "2026년 10월 18일 (토) 14:00 – 16:00" / 종일 / 여러 날 일정 */
@@ -74,6 +74,18 @@ export function EventDetail({
   const admin = useCalendarAdmin();
   const router = useRouter();
   const record = item.record;
+
+  function editEvent() {
+    if (record) admin.openEdit(record);
+  }
+
+  function deleteEvent() {
+    if (!record) return;
+    admin.openDelete(record, () => {
+      if (deletedHref) router.replace(deletedHref);
+      else router.back();
+    });
+  }
 
   return (
     <article className="space-y-5">
@@ -185,9 +197,7 @@ export function EventDetail({
         <div className="flex gap-2 border-t border-white/10 pt-5">
           <button
             type="button"
-            onClick={() => {
-              admin.openEdit(record);
-            }}
+            onClick={editEvent}
             className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/5 py-2.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
           >
             <Pencil className="h-4 w-4" />
@@ -195,12 +205,7 @@ export function EventDetail({
           </button>
           <button
             type="button"
-            onClick={() => {
-              admin.openDelete(record, () => {
-                if (deletedHref) router.replace(deletedHref);
-                else router.back();
-              });
-            }}
+            onClick={deleteEvent}
             className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-red-500/20 bg-red-500/10 py-2.5 text-sm text-red-300 transition-colors hover:bg-red-500/20 hover:text-red-200"
           >
             <Trash2 className="h-4 w-4" />

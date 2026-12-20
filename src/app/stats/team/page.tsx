@@ -7,6 +7,18 @@ import type { Metadata } from 'next/types';
 import { Suspense, type ReactNode } from 'react';
 import { OpponentList, OpponentListFromParams } from './opponent-list';
 
+function barStyle(delay: number) {
+  return {
+    animation: `scale-in-x 0.9s cubic-bezier(0.16, 1, 0.3, 1) ${String(delay + 0.2)}s both`,
+  };
+}
+function proportion(value: number, total: number) {
+  return { width: `${String((value / total) * 100)}%` };
+}
+function seasonStyle(i: number) {
+  return { animation: `row-in 0.4s ease-out ${String(i * 0.05)}s both` };
+}
+
 export const revalidate = 300;
 
 export const metadata: Metadata = {
@@ -34,7 +46,9 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: st
   return (
     <div>
       <dt className={LABEL}>{label}</dt>
-      <dd className="mt-1 text-[clamp(15px,4.5vw,20px)] font-bold tabular-nums tracking-tight text-white md:text-2xl">{value}</dd>
+      <dd className="mt-1 text-[clamp(15px,4.5vw,20px)] font-bold tabular-nums tracking-tight text-white md:text-2xl">
+        {value}
+      </dd>
       {sub && <dd className="text-[11px] tabular-nums text-zinc-400">{sub}</dd>}
     </div>
   );
@@ -81,10 +95,10 @@ function SeasonBar({
     <div
       aria-hidden
       className="flex h-1.5 w-full origin-left gap-px overflow-hidden bg-white/[0.06]"
-      style={{ animation: `scale-in-x 0.9s cubic-bezier(0.16, 1, 0.3, 1) ${String(delay + 0.2)}s both` }}
+      style={barStyle(delay)}
     >
-      <span className="bg-red-500" style={{ width: `${String((win / total) * 100)}%` }} />
-      <span className="bg-white/40" style={{ width: `${String((draw / total) * 100)}%` }} />
+      <span className="bg-red-500" style={proportion(win, total)} />
+      <span className="bg-white/40" style={proportion(draw, total)} />
     </div>
   );
 }
@@ -106,41 +120,24 @@ export default async function TeamStatsPage() {
   );
   const winRate = formatWinRate(total);
 
-  const battingStats = [
-    { label: '타율', value: career.avg },
-    { label: '출루율', value: career.obp },
-    { label: '장타율', value: career.slg },
-    { label: 'OPS', value: career.ops },
-    { label: '안타', value: career.hits.toLocaleString() },
-    { label: '2루타', value: career.doubles.toLocaleString() },
-    { label: '3루타', value: career.triples.toLocaleString() },
-    { label: '홈런', value: career.homeruns.toLocaleString() },
-    { label: '타점', value: career.rbi.toLocaleString() },
-    { label: '루타', value: career.totalbases.toLocaleString() },
-    { label: '도루', value: career.stolenbases.toLocaleString() },
-    { label: '볼넷', value: career.walks.toLocaleString() },
-  ];
-  const pitchingStats = [
-    { label: '승리', value: career.wins.toLocaleString() },
-    { label: '세이브', value: career.saves.toLocaleString() },
-    { label: '이닝', value: career.innings },
-    { label: '탈삼진', value: career.strikeouts.toLocaleString() },
-  ];
+  const { battingStats, pitchingStats } = careerMetrics(career);
 
   return (
     <div className="w-full space-y-8">
       <nav className="flex gap-6 text-sm font-semibold text-zinc-300" aria-label="팀 기록 바로가기">
-        {seasons.length > 0 && <a href="#시즌별" className="py-2 hover:text-white">시즌별 성적 ↓</a>}
-        <a href="#상대" className="py-2 hover:text-white">상대 전적 ↓</a>
+        {seasons.length > 0 && (
+          <a href="#시즌별" className="py-2 hover:text-white">
+            시즌별 성적 ↓
+          </a>
+        )}
+        <a href="#상대" className="py-2 hover:text-white">
+          상대 전적 ↓
+        </a>
       </nav>
       <Section title="통산 기록">
         <dl className={`${CARD} grid grid-cols-[1fr_auto_1fr] gap-2 px-1 py-5 text-center md:p-6`}>
           <Stat label="경기" value={total.win + total.lose + total.draw} />
-          <Stat
-            label="전적"
-            value={formatWinLoss(total)}
-            sub={winRate && `승률 ${winRate}`}
-          />
+          <Stat label="전적" value={formatWinLoss(total)} sub={winRate && `승률 ${winRate}`} />
           <Stat label="상대 팀" value={opponents.length} />
         </dl>
         {games.games > 0 && (
@@ -178,10 +175,18 @@ export default async function TeamStatsPage() {
                   <th scope="col" className="px-4 py-3 text-left font-medium md:px-5">
                     시즌
                   </th>
-                  <th scope="col" className="px-2 py-3 text-right font-medium">경기</th>
-                  <th scope="col" className="px-2 py-3 text-right font-medium">승</th>
-                  <th scope="col" className="px-2 py-3 text-right font-medium">패</th>
-                  <th scope="col" className="px-2 py-3 text-right font-medium">무</th>
+                  <th scope="col" className="px-2 py-3 text-right font-medium">
+                    경기
+                  </th>
+                  <th scope="col" className="px-2 py-3 text-right font-medium">
+                    승
+                  </th>
+                  <th scope="col" className="px-2 py-3 text-right font-medium">
+                    패
+                  </th>
+                  <th scope="col" className="px-2 py-3 text-right font-medium">
+                    무
+                  </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium md:px-5">
                     승률
                   </th>
@@ -195,9 +200,12 @@ export default async function TeamStatsPage() {
                   <tr
                     key={r.season}
                     className="text-white/80 transition-colors hover:bg-red-500/[0.05]"
-                    style={{ animation: `row-in 0.4s ease-out ${String(i * 0.05)}s both` }}
+                    style={seasonStyle(i)}
                   >
-                    <th scope="row" className="px-4 py-3 text-left font-semibold text-white md:px-5">
+                    <th
+                      scope="row"
+                      className="px-4 py-3 text-left font-semibold text-white md:px-5"
+                    >
                       {r.season}
                     </th>
                     <td className="px-2 py-3 text-right">{r.win + r.lose + r.draw}</td>
@@ -226,4 +234,29 @@ export default async function TeamStatsPage() {
       </Section>
     </div>
   );
+}
+
+function careerMetrics(career: Awaited<ReturnType<typeof fetchTeamCareerStats>>) {
+  const battingStats = [
+    { label: '타율', value: career.avg },
+    { label: '출루율', value: career.obp },
+    { label: '장타율', value: career.slg },
+    { label: 'OPS', value: career.ops },
+    { label: '안타', value: career.hits.toLocaleString() },
+    { label: '2루타', value: career.doubles.toLocaleString() },
+    { label: '3루타', value: career.triples.toLocaleString() },
+    { label: '홈런', value: career.homeruns.toLocaleString() },
+    { label: '타점', value: career.rbi.toLocaleString() },
+    { label: '루타', value: career.totalbases.toLocaleString() },
+    { label: '도루', value: career.stolenbases.toLocaleString() },
+    { label: '볼넷', value: career.walks.toLocaleString() },
+  ];
+  const pitchingStats = [
+    { label: '승리', value: career.wins.toLocaleString() },
+    { label: '세이브', value: career.saves.toLocaleString() },
+    { label: '이닝', value: career.innings },
+    { label: '탈삼진', value: career.strikeouts.toLocaleString() },
+  ];
+
+  return { battingStats, pitchingStats };
 }

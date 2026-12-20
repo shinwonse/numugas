@@ -4,6 +4,10 @@ import { cn } from '@/lib/cn';
 import type { CalendarItem } from '@/types/calendar';
 import Link from 'next/link';
 
+const agendaStyles = Array.from({ length: 13 }, (_, i) => ({
+  animation: `row-in 0.35s ease-out ${String(i * 0.03)}s both`,
+}));
+
 /** "2026-11-03" → 화요일 인덱스 (KST 날짜 키라 UTC로 계산해도 요일이 같다) */
 function weekdayOf(dateKey: string) {
   return new Date(`${dateKey}T00:00:00Z`).getUTCDay();
@@ -45,9 +49,7 @@ export function CalendarAgenda({
         return (
           <li
             key={item.id}
-            style={{
-              animation: `row-in 0.35s ease-out ${String(Math.min(i, 12) * 0.03)}s both`,
-            }}
+            style={agendaStyles[Math.min(i, agendaStyles.length - 1)]}
           >
             <Link
               href={`/calendar/event/${item.id}`}

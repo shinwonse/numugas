@@ -6,11 +6,7 @@ import {
   type ClubEventPayload,
 } from '@/lib/club-events-client';
 import { cn } from '@/lib/cn';
-import {
-  CLUB_EVENT_TYPE_LABELS,
-  CLUB_EVENT_TYPES,
-  type ClubEventType,
-} from '@/types/calendar';
+import { CLUB_EVENT_TYPE_LABELS, CLUB_EVENT_TYPES } from '@/types/calendar';
 import { Loader2 } from 'lucide-react';
 import { useId, useState } from 'react';
 
@@ -45,14 +41,15 @@ export function ClubEventForm({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const update = <K extends keyof ClubEventFormState>(
-    key: K,
-    value: ClubEventFormState[K],
-  ) => {
+  function changeField(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
+    const field = event.currentTarget;
+    const key = field.name;
+    const value =
+      field instanceof HTMLInputElement && field.type === 'checkbox' ? field.checked : field.value;
     setForm((prev) => ({ ...prev, [key]: value }));
-  };
+  }
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const result = clubEventFormToPayload(form);
     if ('error' in result) {
@@ -72,8 +69,12 @@ export function ClubEventForm({
 
   const isGame = form.type === 'game';
 
+  function submitEvent(e: React.SubmitEvent<HTMLFormElement>) {
+    void handleSubmit(e);
+  }
+
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+    <form onSubmit={submitEvent} className="space-y-4">
       <div className="grid grid-cols-[1fr_auto] gap-3">
         {isGame ? (
           <div>
@@ -83,10 +84,10 @@ export function ClubEventForm({
             <input
               id={`${id}-opponent`}
               value={form.opponent}
-              onChange={(e) => update('opponent', e.target.value)}
+              name="opponent"
+              onChange={changeField}
               placeholder="예: 크레이지 덕스"
               className={inputClass}
-              autoFocus
               required
             />
           </div>
@@ -98,10 +99,10 @@ export function ClubEventForm({
             <input
               id={`${id}-title`}
               value={form.title}
-              onChange={(e) => update('title', e.target.value)}
+              name="title"
+              onChange={changeField}
               placeholder="예: 정기 훈련"
               className={inputClass}
-              autoFocus
               required
             />
           </div>
@@ -113,7 +114,8 @@ export function ClubEventForm({
           <select
             id={`${id}-type`}
             value={form.type}
-            onChange={(e) => update('type', e.target.value as ClubEventType)}
+            name="type"
+            onChange={changeField}
             className={cn(inputClass, 'w-auto cursor-pointer')}
           >
             {CLUB_EVENT_TYPES.map((type) => (
@@ -133,7 +135,8 @@ export function ClubEventForm({
           id={`${id}-date`}
           type="date"
           value={form.date}
-          onChange={(e) => update('date', e.target.value)}
+          name="date"
+          onChange={changeField}
           className={inputClass}
           required
         />
@@ -148,7 +151,8 @@ export function ClubEventForm({
             id={`${id}-start`}
             type="time"
             value={form.startTime}
-            onChange={(e) => update('startTime', e.target.value)}
+            name="startTime"
+            onChange={changeField}
             className={inputClass}
             disabled={!isGame && form.allDay}
           />
@@ -161,7 +165,8 @@ export function ClubEventForm({
             id={`${id}-end`}
             type="time"
             value={form.endTime}
-            onChange={(e) => update('endTime', e.target.value)}
+            name="endTime"
+            onChange={changeField}
             className={inputClass}
             disabled={!isGame && form.allDay}
           />
@@ -176,7 +181,8 @@ export function ClubEventForm({
               <span className="shrink-0 text-xs text-gray-400">우리</span>
               <input
                 value={form.ourScore}
-                onChange={(e) => update('ourScore', e.target.value)}
+                name="ourScore"
+                onChange={changeField}
                 inputMode="numeric"
                 aria-label="우리 팀 점수"
                 className={cn(inputClass, 'text-center tabular-nums')}
@@ -186,7 +192,8 @@ export function ClubEventForm({
             <label className="flex flex-1 items-center gap-2">
               <input
                 value={form.theirScore}
-                onChange={(e) => update('theirScore', e.target.value)}
+                name="theirScore"
+                onChange={changeField}
                 inputMode="numeric"
                 aria-label="상대 팀 점수"
                 className={cn(inputClass, 'text-center tabular-nums')}
@@ -200,7 +207,8 @@ export function ClubEventForm({
           <input
             type="checkbox"
             checked={form.allDay}
-            onChange={(e) => update('allDay', e.target.checked)}
+            name="allDay"
+            onChange={changeField}
             className="h-4 w-4 accent-red-500"
           />
           종일
@@ -214,7 +222,8 @@ export function ClubEventForm({
         <input
           id={`${id}-location`}
           value={form.location}
-          onChange={(e) => update('location', e.target.value)}
+          name="location"
+          onChange={changeField}
           className={inputClass}
         />
       </div>
@@ -226,7 +235,8 @@ export function ClubEventForm({
         <textarea
           id={`${id}-description`}
           value={form.description}
-          onChange={(e) => update('description', e.target.value)}
+          name="description"
+          onChange={changeField}
           rows={3}
           className={cn(inputClass, 'resize-none')}
         />

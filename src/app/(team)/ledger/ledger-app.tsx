@@ -62,6 +62,16 @@ export function LedgerApp({ initialLedger }: { initialLedger: LedgerData }) {
     [],
   );
 
+  function requestAccess() {
+    setUnlockError(null);
+    setUnlockOpen(true);
+  }
+
+  function unlock(key: string) {
+    setAdminSecret(key);
+    setUnlockOpen(false);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
@@ -71,30 +81,30 @@ export function LedgerApp({ initialLedger }: { initialLedger: LedgerData }) {
               ['transactions', '거래내역'],
               ['dues', '회비'],
             ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
-              className={cn(
-                'cursor-pointer rounded-md px-5 py-2 text-sm font-semibold transition-colors',
-                tab === key
-                  ? 'bg-white/[0.12] text-white'
-                  : 'text-white/40 hover:text-white/80',
-              )}
-            >
-              {label}
-            </button>
-          ))}
+          ).map(([key, label]) => {
+            function selectTab() {
+              setTab(key);
+            }
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={tab === key}
+                onClick={selectTab}
+                className={cn(
+                  'cursor-pointer rounded-md px-5 py-2 text-sm font-semibold transition-colors',
+                  tab === key ? 'bg-white/[0.12] text-white' : 'text-white/40 hover:text-white/80',
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
         {!isAdmin && (
           <button
             type="button"
-            onClick={() => {
-              setUnlockError(null);
-              setUnlockOpen(true);
-            }}
+            onClick={requestAccess}
             className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 py-2 text-sm text-white/50 transition-colors hover:bg-white/5 hover:text-white"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -113,10 +123,7 @@ export function LedgerApp({ initialLedger }: { initialLedger: LedgerData }) {
         open={unlockOpen}
         initialError={unlockError}
         onOpenChange={setUnlockOpen}
-        onUnlocked={(key) => {
-          setAdminSecret(key);
-          setUnlockOpen(false);
-        }}
+        onUnlocked={unlock}
       />
     </div>
   );
@@ -160,7 +167,7 @@ function AdminKeyForm({
   const [error, setError] = useState(initialError);
   const [checking, setChecking] = useState(false);
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const key = value.trim();
     if (!key) return;
@@ -177,18 +184,25 @@ function AdminKeyForm({
     }
   };
 
+  function verify(e: React.SubmitEvent<HTMLFormElement>) {
+    void submit(e);
+  }
+
+  function changeKey(e: React.ChangeEvent<HTMLInputElement>) {
+    setValue(e.target.value);
+  }
+
   return (
-    <form onSubmit={(e) => void submit(e)} className="space-y-4">
+    <form onSubmit={verify} className="space-y-4">
       <div className="relative">
         <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
         <input
           type="password"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={changeKey}
           placeholder="관리자 키"
           aria-label="관리자 키"
           autoComplete="off"
-          autoFocus
           className="w-full rounded-md border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-gray-600 focus:border-red-500/50 focus:outline-none focus:ring-1 focus:ring-red-500/20"
         />
       </div>

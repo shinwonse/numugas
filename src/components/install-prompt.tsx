@@ -4,6 +4,11 @@ import { Check, ExternalLink, Share, SquarePlus, X } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
+const promptStyle = { animation: 'fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both' } as const;
+function stepStyle(i: number) {
+  return { animation: `fade-in-up 0.4s ease-out ${String(0.2 + i * 0.08)}s both` };
+}
+
 /** Chrome·Edge·삼성 인터넷이 설치 가능할 때 보내는 이벤트 (표준 타입에 없다) */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -106,14 +111,14 @@ export function InstallPrompt() {
     };
   }, []);
 
-  const dismiss = () => {
+  function dismiss() {
     setVisible(false);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
       // 저장을 못 해도 이번 방문에선 닫힌다
     }
-  };
+  }
 
   const install = async () => {
     if (!installEvent) return;
@@ -128,11 +133,15 @@ export function InstallPrompt() {
 
   if (!visible || mode === null) return null;
 
+  function requestInstall() {
+    void install();
+  }
+
   return (
     <aside
       aria-label="앱 설치 안내"
       className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-lg border border-white/10 bg-black/60 p-4 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_40px_rgba(0,0,0,0.5)] backdrop-blur-2xl backdrop-saturate-[1.8]"
-      style={{ animation: 'fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both' }}
+      style={promptStyle}
     >
       <div className="flex items-start gap-3">
         {/* 홈 화면에 생길 아이콘 그대로: 앱 아이콘 모양에 맞춰 모서리를 둥글린다 */}
@@ -164,9 +173,7 @@ export function InstallPrompt() {
       {mode === 'prompt' && (
         <button
           type="button"
-          onClick={() => {
-            void install();
-          }}
+          onClick={requestInstall}
           className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md bg-red-500 text-sm font-semibold transition-colors hover:bg-red-600"
         >
           설치
@@ -193,7 +200,7 @@ export function InstallPrompt() {
             <li
               key={step.text}
               className="flex flex-col items-center gap-1.5 rounded-md bg-white/[0.05] px-2 py-2.5"
-              style={{ animation: `fade-in-up 0.4s ease-out ${String(0.2 + i * 0.08)}s both` }}
+              style={stepStyle(i)}
             >
               <step.icon aria-hidden className="h-4 w-4 text-red-400" />
               <span>

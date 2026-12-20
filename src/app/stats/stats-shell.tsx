@@ -2,6 +2,7 @@
 
 import { TEAM_STATS_HREF } from '@/lib/opponents';
 import { getCurrentSeason } from '@/lib/seasons';
+import { useMemo } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import { StatsPageHeader } from './stats-page-header';
 
@@ -23,17 +24,22 @@ export function StatsShellHeader() {
     : params.type
       ? decodeURIComponent(params.type)
       : 'batter';
-  const season = params.season ? decodeURIComponent(params.season) : getCurrentSeason();
+  const season = params.season
+    ? decodeURIComponent(params.season)
+    : getCurrentSeason();
 
-  const tabList = [
-    ...PLAYER_TYPES.map((t) => ({
-      key: t.key,
-      label: t.label,
-      href: `/stats/${encodeURIComponent(t.key)}/${encodeURIComponent(season)}`,
-      prefetch: true,
-    })),
-    { key: 'team', label: '팀 기록', href: TEAM_STATS_HREF, prefetch: true },
-  ];
+  const tabList = useMemo(
+    () => [
+      ...PLAYER_TYPES.map((t) => ({
+        key: t.key,
+        label: t.label,
+        href: `/stats/${encodeURIComponent(t.key)}/${encodeURIComponent(season)}`,
+        prefetch: true,
+      })),
+      { key: 'team', label: '팀 기록', href: TEAM_STATS_HREF, prefetch: true },
+    ],
+    [season],
+  );
 
   return (
     <StatsPageHeader

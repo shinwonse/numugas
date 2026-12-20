@@ -49,7 +49,7 @@ export function validateClubEvent(
   const opponent = isGame ? input.opponent?.trim() || null : null;
   if (isGame && !opponent) return { error: '상대팀을 입력하세요.' };
   // 경기 제목은 상대팀으로 만든다
-  const title = isGame ? `vs ${opponent}` : input.title?.trim();
+  const title = isGame ? `vs ${String(opponent)}` : input.title?.trim();
   if (!title) return { error: '제목을 입력하세요.' };
 
   const hasOurs = input.our_score !== null && input.our_score !== undefined;

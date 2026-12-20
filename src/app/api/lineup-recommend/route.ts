@@ -7,7 +7,7 @@ import Groq from 'groq-sdk';
 import { NextResponse } from 'next/server';
 
 function getGroqClient() {
-  return new Groq({ apiKey: process.env.GROQ_API_KEY! });
+  return new Groq({ apiKey: process.env.GROQ_API_KEY });
 }
 
 const MIN_AT_BATS = 30;
@@ -95,18 +95,18 @@ export async function POST() {
         );
       }
       batterSeason = season;
-      batterStats = (batters.data ?? []) as BatterStat[];
-      pitcherStats = (pitchers.data ?? []) as PitcherStat[];
+      batterStats = batters.data as BatterStat[];
+      pitcherStats = pitchers.data as PitcherStat[];
       if (batterStats.length > 0) break;
     }
 
     // 4. 유저 프롬프트 구성
-    const playerList = (players ?? [])
-      .map((p) => `- ${p.name} (등번호: ${p.number}, 포지션: ${p.position})`)
+    const playerList = players
+      .map((p) => `- ${String(p.name)} (등번호: ${String(p.number)}, 포지션: ${String(p.position)})`)
       .join('\n');
 
     const qualifiedBatters = batterStats.filter(
-      (b) => Number(b.atbats) >= MIN_AT_BATS,
+      (b) => b.atbats >= MIN_AT_BATS,
     );
 
     const batterList = qualifiedBatters
@@ -116,8 +116,8 @@ export async function POST() {
         const ops = (obp + slg).toFixed(3);
         return (
           `- ${b.name}: OPS ${ops}, 출루율 ${b.onbasepercentage}, 장타율 ${b.sluggingpercentage}, ` +
-          `타율 ${b.avg}, 안타 ${b.hits}, 홈런 ${b.homeruns}, 타점 ${b.rbi}, 도루 ${b.stolenbases}, ` +
-          `경기 ${b.games}, 타수 ${b.atbats}`
+          `타율 ${b.avg}, 안타 ${String(b.hits)}, 홈런 ${String(b.homeruns)}, 타점 ${String(b.rbi)}, 도루 ${String(b.stolenbases)}, ` +
+          `경기 ${String(b.games)}, 타수 ${String(b.atbats)}`
         );
       })
       .join('\n');
@@ -125,22 +125,22 @@ export async function POST() {
     const pitcherList = pitcherStats
       .map(
         (p) =>
-          `- ${p.name}: 이닝 ${p.innings}, 승 ${p.wins}, 패 ${p.losses}, ` +
-          `자책점 ${p.earnedruns}, 탈삼진 ${p.strikeouts}, 피안타 ${p.hits}, ` +
-          `볼넷 ${p.walks}, 경기 ${p.games}`,
+          `- ${p.name}: 이닝 ${p.innings}, 승 ${String(p.wins)}, 패 ${String(p.losses)}, ` +
+          `자책점 ${String(p.earnedruns)}, 탈삼진 ${String(p.strikeouts)}, 피안타 ${String(p.hits)}, ` +
+          `볼넷 ${String(p.walks)}, 경기 ${String(p.games)}`,
       )
       .join('\n');
 
-    const userPrompt = `아래는 ${batterSeason} 시즌 선수 데이터입니다. 최적의 9인 타순과 선발투수를 추천해주세요.
-타자 기록은 ${MIN_AT_BATS}타석 이상 출전한 선수만 포함되어 있습니다.
+    const userPrompt = `아래는 ${String(batterSeason)} 시즌 선수 데이터입니다. 최적의 9인 타순과 선발투수를 추천해주세요.
+타자 기록은 ${String(MIN_AT_BATS)}타석 이상 출전한 선수만 포함되어 있습니다.
 
 ## 선수 명단
 ${playerList}
 
-## 타자 기록 (${batterSeason} 시즌, ${MIN_AT_BATS}타수 이상)
+## 타자 기록 (${String(batterSeason)} 시즌, ${String(MIN_AT_BATS)}타수 이상)
 ${batterList || '기록 없음'}
 
-## 투수 기록 (${batterSeason} 시즌)
+## 투수 기록 (${String(batterSeason)} 시즌)
 ${pitcherList || '기록 없음'}`;
 
     // 5. Groq API 호출
@@ -163,7 +163,7 @@ ${pitcherList || '기록 없음'}`;
     }
 
     // 6. JSON 파싱
-    const result: LineupRecommendResponse = JSON.parse(text.trim());
+    const result: Partial<LineupRecommendResponse> = JSON.parse(text.trim());
 
     // 7. 검증
     if (!result.lineup || result.lineup.length !== 9) {

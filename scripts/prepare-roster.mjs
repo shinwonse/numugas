@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+
 import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 
@@ -87,7 +88,7 @@ async function prepare(src) {
 if (base && key) {
   const db = createClient(base, key);
   const { data, error } = await db.from('players').select('photo_url');
-  if (error) console.warn('Roster unavailable. Using Next Image.');
+  if (error) process.stderr.write('Roster unavailable. Using Next Image.\n');
   const queue = [
     ...new Set(data?.map((player) => player.photo_url?.trim()).filter(Boolean)),
   ];
@@ -96,16 +97,13 @@ if (base && key) {
       try {
         await prepare(queue.pop());
       } catch {
-        console.warn('Photo conversion failed. Using Next Image.');
+        process.stderr.write('Photo conversion failed. Using Next Image.\n');
       }
     }
   }
   await Promise.all(Array.from({ length: 3 }, worker));
 }
 await writeFile('.roster-images.json', JSON.stringify(variants));
-console.log(
-  'Optimized roster photos:',
-  Object.keys(variants).length,
-  'Cached variants:',
-  reused,
+process.stdout.write(
+  `Optimized roster photos: ${Object.keys(variants).length} Cached variants: ${reused}\n`,
 );

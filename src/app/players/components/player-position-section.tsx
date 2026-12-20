@@ -4,7 +4,7 @@ import { PlayerSearch } from '@/components/player-search';
 import { matchesPlayer } from '@/lib/player-directory';
 import { PageHeader } from '@/components/page-header';
 import { useState } from 'react';
-import { Player } from './player-card';
+import type { Player } from './player-card';
 import PlayerList from './player-list';
 import PlayerPositionTabs from './player-position-tabs';
 

@@ -89,7 +89,7 @@ export async function fetchPitchingCareerStats(): Promise<Stat[]> {
     throw new Error('통산 기록을 불러오지 못했습니다.');
   }
 
-  const careerStats = aggregateCareerStats(data ?? []);
+  const careerStats = aggregateCareerStats(data);
 
   return extractTopPlayers(careerStats, CAREER_CATEGORIES);
 }

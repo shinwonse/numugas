@@ -4,6 +4,10 @@ import { cn } from '@/lib/cn';
 
 const SKELETON_ROWS = 10;
 
+const skeletonStyles = Array.from({ length: SKELETON_ROWS }, (_, row) => ({
+  animationDelay: `${String(row * 60)}ms`,
+}));
+
 /** 표 본문 자리에 넣는 스켈레톤 행 (헤더/컬럼 폭은 실제 표를 그대로 사용) */
 export function StatsTableRowsSkeleton({ columns }: { columns: number }) {
   return (
@@ -27,7 +31,7 @@ export function StatsTableRowsSkeleton({ columns }: { columns: number }) {
                   'mx-auto h-4 rounded bg-white/[0.06]',
                   col === 0 ? 'w-14' : 'w-7',
                 )}
-                style={{ animationDelay: `${row * 60}ms` }}
+                style={skeletonStyles[row]}
               />
             </TableCell>
           ))}
@@ -56,11 +60,11 @@ export function StatsContentSkeleton() {
             <div key={i} className="flex items-center gap-6 px-4 py-3.5">
               <Skeleton
                 className="h-4 w-14 rounded bg-white/[0.07]"
-                style={{ animationDelay: `${i * 60}ms` }}
+                style={skeletonStyles[i]}
               />
               <Skeleton
                 className="h-4 flex-1 rounded bg-white/[0.04]"
-                style={{ animationDelay: `${i * 60}ms` }}
+                style={skeletonStyles[i]}
               />
             </div>
           ))}

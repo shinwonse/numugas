@@ -27,7 +27,11 @@ import {
 import { useLineupRecommend } from '@/hooks/use-lineup-recommend';
 import type { LineupFormData } from '@/hooks/use-lineup-storage';
 import { useLineupStorage } from '@/hooks/use-lineup-storage';
-import type { ImageTransform, LineupRecommendResponse, PlayerPosition } from '@/types/lineup';
+import type {
+  ImageTransform,
+  LineupRecommendResponse,
+  PlayerPosition,
+} from '@/types/lineup';
 import { WEEKDAY_LABELS } from '@/lib/calendar-utils';
 import { cn } from '@/lib/cn';
 import {
@@ -47,6 +51,13 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LineupPreview } from './lineup-preview';
 
+const entranceStyle = { animation: 'fade-in-up 0.7s ease 0.3s both' } as const;
+const exportStyle = {
+  position: 'fixed',
+  left: '-9999px',
+  top: '0',
+} as const;
+
 const POSITIONS = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
 
 const formatDate = (dateString: string): string => {
@@ -60,7 +71,7 @@ const formatDate = (dateString: string): string => {
 
   const weekday = WEEKDAY_LABELS[date.getDay()];
 
-  return `${month}/${day}(${weekday}) ${hours}:${minutes}`;
+  return `${String(month)}/${String(day)}(${weekday}) ${hours}:${minutes}`;
 };
 
 // Glass input style
@@ -130,21 +141,40 @@ export default function LineupPage() {
   const lineupMutation = useLineupRecommend();
 
   // localStorage 훅
-  const { savedLineups, isLoaded: storageLoaded, saveLineup, deleteLineup } = useLineupStorage();
+  const {
+    savedLineups,
+    isLoaded: storageLoaded,
+    saveLineup,
+    deleteLineup,
+  } = useLineupStorage();
 
   // 현재 폼 데이터를 LineupFormData로 수집
-  const getFormData = useCallback((): LineupFormData => ({
-    date,
-    location,
-    league,
-    startingPitcher,
-    startingPitcherNumber,
-    manager,
-    lineup,
-    playerImage,
-    playerImageName,
-    imageTransform,
-  }), [date, location, league, startingPitcher, startingPitcherNumber, manager, lineup, playerImage, playerImageName, imageTransform]);
+  const getFormData = useCallback(
+    (): LineupFormData => ({
+      date,
+      location,
+      league,
+      startingPitcher,
+      startingPitcherNumber,
+      manager,
+      lineup,
+      playerImage,
+      playerImageName,
+      imageTransform,
+    }),
+    [
+      date,
+      location,
+      league,
+      startingPitcher,
+      startingPitcherNumber,
+      manager,
+      lineup,
+      playerImage,
+      playerImageName,
+      imageTransform,
+    ],
+  );
 
   // 폼 데이터를 state에 적용
   const applyFormData = useCallback((data: LineupFormData) => {
@@ -161,12 +191,12 @@ export default function LineupPage() {
   }, []);
 
   // 라인업 저장 핸들러
-  const handleSaveLineup = () => {
+  function handleSaveLineup() {
     const name = saveName.trim() || undefined;
     saveLineup(getFormData(), name);
     setSaveName('');
     setSaveDialogOpen(false);
-  };
+  }
 
   // 저장된 라인업 불러오기
   const handleLoadLineup = (data: LineupFormData) => {
@@ -192,7 +222,7 @@ export default function LineupPage() {
     setLineup(newLineup);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) {
       setPlayerImageName(file.name);
@@ -202,23 +232,23 @@ export default function LineupPage() {
       };
       reader.readAsDataURL(file);
     }
-  };
+  }
 
-  const handleDragOver = (e: React.DragEvent<HTMLElement>) => {
+  function handleDragOver(e: React.DragEvent<HTMLElement>) {
     e.preventDefault();
     setIsDragging(true);
-  };
+  }
 
-  const handleDragLeave = (e: React.DragEvent<HTMLElement>) => {
+  function handleDragLeave(e: React.DragEvent<HTMLElement>) {
     e.preventDefault();
     setIsDragging(false);
-  };
+  }
 
-  const handleDrop = (e: React.DragEvent<HTMLElement>) => {
+  function handleDrop(e: React.DragEvent<HTMLElement>) {
     e.preventDefault();
     setIsDragging(false);
 
-    const file = e.dataTransfer.files?.[0];
+    const file = e.dataTransfer.files.item(0);
     if (file && file.type.startsWith('image/')) {
       setPlayerImageName(file.name);
       const reader = new FileReader();
@@ -227,18 +257,18 @@ export default function LineupPage() {
       };
       reader.readAsDataURL(file);
     }
-  };
+  }
 
-  const handleRemoveImage = () => {
+  function handleRemoveImage() {
     setPlayerImage(null);
     setPlayerImageName('');
     setImageTransform({ scale: 1, positionX: 0, positionY: 0 });
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-  };
+  }
 
-  const handleReset = () => {
+  function handleReset() {
     setDate('');
     setLocation('');
     setLeague('');
@@ -252,9 +282,13 @@ export default function LineupPage() {
       fileInputRef.current.value = '';
     }
     setLineup(EMPTY_LINEUP);
-  };
+  }
 
-  const handleDownloadImage = async () => {
+  function downloadImage() {
+    void handleDownloadImage();
+  }
+
+  async function handleDownloadImage() {
     setIsExporting(true);
 
     try {
@@ -280,8 +314,8 @@ export default function LineupPage() {
           // TransformWrapper 관련 요소 제외
           if (
             node instanceof Element &&
-            (node.classList?.contains('react-transform-wrapper') ||
-              node.classList?.contains('react-transform-component'))
+            (node.classList.contains('react-transform-wrapper') ||
+              node.classList.contains('react-transform-component'))
           ) {
             return false;
           }
@@ -290,10 +324,7 @@ export default function LineupPage() {
       });
 
       const link = document.createElement('a');
-      const timestamp = new Date()
-        .toISOString()
-        .slice(0, 16)
-        .replace(/:/g, '-');
+      const timestamp = new Date().toISOString().slice(0, 16).replace(/:/g, '-');
       link.download = `lineup-${timestamp}.png`;
       link.href = dataUrl;
       link.click();
@@ -303,9 +334,9 @@ export default function LineupPage() {
     } finally {
       setIsExporting(false);
     }
-  };
+  }
 
-  const handleAIRecommend = () => {
+  function handleAIRecommend() {
     lineupMutation.mutate(undefined, {
       onSuccess: (data) => {
         setLineup(
@@ -322,7 +353,48 @@ export default function LineupPage() {
         setIsReasoningOpen(true);
       },
     });
-  };
+  }
+
+  function changeDate(e: React.ChangeEvent<HTMLInputElement>) {
+    setDate(e.target.value);
+  }
+
+  function changeLocation(e: React.ChangeEvent<HTMLInputElement>) {
+    setLocation(e.target.value);
+  }
+
+  function chooseImage() {
+    fileInputRef.current?.click();
+  }
+
+  function changePitcher(e: React.ChangeEvent<HTMLInputElement>) {
+    setStartingPitcher(e.target.value);
+  }
+
+  function changePitcherNumber(e: React.ChangeEvent<HTMLInputElement>) {
+    setStartingPitcherNumber(e.target.value);
+  }
+
+  function changeManager(e: React.ChangeEvent<HTMLInputElement>) {
+    setManager(e.target.value);
+  }
+
+  function changeSaveName(e: React.ChangeEvent<HTMLInputElement>) {
+    setSaveName(e.target.value);
+  }
+
+  function handleSaveKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') handleSaveLineup();
+    if (e.key === 'Escape') setSaveDialogOpen(false);
+  }
+
+  function cancelSave() {
+    setSaveDialogOpen(false);
+  }
+
+  function openSave() {
+    setSaveDialogOpen(true);
+  }
 
   return (
     <>
@@ -335,7 +407,7 @@ export default function LineupPage() {
           {/* 반응형 레이아웃 - 모바일은 세로 스택, 데스크탑은 가로 정렬 */}
           <div
             className="flex flex-col md:flex-row gap-6 md:gap-8 justify-center items-center md:items-start"
-            style={{ animation: 'fade-in-up 0.7s ease 0.3s both' }}
+            style={entranceStyle}
           >
             {/* 편집용 미리보기 (항상 표시) */}
             <div className="flex-shrink-0">
@@ -358,13 +430,7 @@ export default function LineupPage() {
 
             {/* Export용 미리보기 (화면 밖, export 시에만 렌더링) */}
             {isExporting && (
-              <div
-                style={{
-                  position: 'fixed',
-                  left: '-9999px',
-                  top: '0',
-                }}
-              >
+              <div style={exportStyle}>
                 <LineupPreview
                   ref={previewRef}
                   lineup={lineup}
@@ -392,9 +458,7 @@ export default function LineupPage() {
                 'shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.04)]',
               )}
             >
-              <h2 className="text-lg font-bold mb-5 text-white">
-                라인업 정보
-              </h2>
+              <h2 className="text-lg font-bold mb-5 text-white">라인업 정보</h2>
 
               {/* AI 라인업 추천 버튼 */}
               <div className="mb-6 pb-6 border-b border-white/[0.06]">
@@ -423,7 +487,7 @@ export default function LineupPage() {
 
                 {lineupMutation.isError && (
                   <p className="mt-2 text-xs text-red-400">
-                    {lineupMutation.error?.message || '추천을 불러오지 못했습니다.'}
+                    {lineupMutation.error.message || '추천을 불러오지 못했습니다.'}
                   </p>
                 )}
 
@@ -467,10 +531,7 @@ export default function LineupPage() {
                         </p>
                         <div className="space-y-2">
                           {aiReasoning.lineup.map((player) => (
-                            <div
-                              key={player.battingOrder}
-                              className="flex gap-2 text-xs"
-                            >
+                            <div key={player.battingOrder} className="flex gap-2 text-xs">
                               <span className="text-red-400 font-bold tabular-nums shrink-0">
                                 {player.battingOrder}번
                               </span>
@@ -484,7 +545,8 @@ export default function LineupPage() {
                               SP
                             </span>
                             <span className="text-gray-500">
-                              {aiReasoning.startingPitcher.name} — {aiReasoning.startingPitcher.reasoning}
+                              {aiReasoning.startingPitcher.name} —{' '}
+                              {aiReasoning.startingPitcher.reasoning}
                             </span>
                           </div>
                         </div>
@@ -504,7 +566,7 @@ export default function LineupPage() {
                     id="date"
                     type="datetime-local"
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={changeDate}
                     placeholder="YYYY/MM/DD HH:MM"
                     className={glassInput}
                   />
@@ -516,7 +578,7 @@ export default function LineupPage() {
                   <Input
                     id="location"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={changeLocation}
                     placeholder="경기 장소"
                     className={glassInput}
                   />
@@ -578,7 +640,7 @@ export default function LineupPage() {
                       onDragOver={handleDragOver}
                       onDragLeave={handleDragLeave}
                       onDrop={handleDrop}
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={chooseImage}
                       className={cn(
                         'relative block w-full h-48 rounded-md border-2 border-dashed cursor-pointer transition-colors duration-200',
                         isDragging
@@ -615,31 +677,27 @@ export default function LineupPage() {
               {/* 선발투수 & 감독 입력 */}
               <div className="mb-6 pb-6 border-b border-white/[0.06] space-y-4">
                 <div>
-                  <h3 className="text-sm font-semibold mb-3 text-gray-300">
-                    선발투수
-                  </h3>
+                  <h3 className="text-sm font-semibold mb-3 text-gray-300">선발투수</h3>
                   <div className="flex gap-2">
                     <Input
                       value={startingPitcher}
-                      onChange={(e) => setStartingPitcher(e.target.value)}
+                      onChange={changePitcher}
                       placeholder="이름"
                       className={cn(glassInput, 'flex-1')}
                     />
                     <Input
                       value={startingPitcherNumber}
-                      onChange={(e) => setStartingPitcherNumber(e.target.value)}
+                      onChange={changePitcherNumber}
                       placeholder="등번호"
                       className={cn(glassInput, 'w-20')}
                     />
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold mb-3 text-gray-300">
-                    감독
-                  </h3>
+                  <h3 className="text-sm font-semibold mb-3 text-gray-300">감독</h3>
                   <Input
                     value={manager}
-                    onChange={(e) => setManager(e.target.value)}
+                    onChange={changeManager}
                     placeholder="감독 이름"
                     className={glassInput}
                   />
@@ -647,66 +705,74 @@ export default function LineupPage() {
               </div>
 
               {/* 선수 입력 */}
-              <h3 className="text-sm font-semibold mb-3 text-gray-300">
-                타자 라인업
-              </h3>
+              <h3 className="text-sm font-semibold mb-3 text-gray-300">타자 라인업</h3>
               <div className="space-y-2">
-                {lineup.map((player, index) => (
-                  <div
-                    key={index}
-                    className={cn(
-                      'flex items-center gap-2 md:gap-3 p-2 md:p-2.5',
-                      'border border-white/[0.04] rounded-md',
-                      'bg-white/[0.02]',
-                      'hover:bg-white/[0.04] transition-colors duration-150',
-                    )}
-                  >
-                    <span className="font-bold text-base w-5 md:w-7 shrink-0 text-center text-red-500 font-mono">
-                      {player.battingOrder}
-                    </span>
-                    <div className="flex min-w-0 flex-1 gap-1.5 md:gap-2">
-                      <Select
-                        value={player.position}
-                        onValueChange={(value) =>
-                          handlePositionChange(index, value)
-                        }
-                      >
-                        <SelectTrigger
-                          className={cn(glassSelect, 'w-[88px] md:w-[110px] h-10 shrink-0 px-2.5 text-sm')}
-                          aria-label={`${player.battingOrder}번 포지션`}
-                        >
-                          <SelectValue placeholder="포지션" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {POSITIONS.map((pos) => (
-                            <SelectItem key={pos} value={pos}>
-                              {pos}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Input
-                        value={player.name}
-                        onChange={(e) =>
-                          handleNameChange(index, e.target.value)
-                        }
-                        placeholder="이름"
-                        aria-label={`${player.battingOrder}번 타자 이름`}
-                        className={cn(glassInput, 'min-w-0 flex-1 h-10 text-sm')}
-                      />
-                      <Input
-                        value={player.number}
-                        onChange={(e) =>
-                          handleNumberChange(index, e.target.value)
-                        }
-                        placeholder="No."
-                        aria-label={`${player.battingOrder}번 타자 등번호`}
-                        inputMode="numeric"
-                        className={cn(glassInput, 'w-12 md:w-16 h-10 shrink-0 px-1 text-sm text-center')}
-                      />
+                {lineup.map((player, index) => {
+                  function changePosition(value: string) {
+                    handlePositionChange(index, value);
+                  }
+
+                  function changeName(e: React.ChangeEvent<HTMLInputElement>) {
+                    handleNameChange(index, e.target.value);
+                  }
+
+                  function changeNumber(e: React.ChangeEvent<HTMLInputElement>) {
+                    handleNumberChange(index, e.target.value);
+                  }
+                  return (
+                    <div
+                      key={index}
+                      className={cn(
+                        'flex items-center gap-2 md:gap-3 p-2 md:p-2.5',
+                        'border border-white/[0.04] rounded-md',
+                        'bg-white/[0.02]',
+                        'hover:bg-white/[0.04] transition-colors duration-150',
+                      )}
+                    >
+                      <span className="font-bold text-base w-5 md:w-7 shrink-0 text-center text-red-500 font-mono">
+                        {player.battingOrder}
+                      </span>
+                      <div className="flex min-w-0 flex-1 gap-1.5 md:gap-2">
+                        <Select value={player.position} onValueChange={changePosition}>
+                          <SelectTrigger
+                            className={cn(
+                              glassSelect,
+                              'w-[88px] md:w-[110px] h-10 shrink-0 px-2.5 text-sm',
+                            )}
+                            aria-label={`${String(player.battingOrder)}번 포지션`}
+                          >
+                            <SelectValue placeholder="포지션" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {POSITIONS.map((pos) => (
+                              <SelectItem key={pos} value={pos}>
+                                {pos}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Input
+                          value={player.name}
+                          onChange={changeName}
+                          placeholder="이름"
+                          aria-label={`${String(player.battingOrder)}번 타자 이름`}
+                          className={cn(glassInput, 'min-w-0 flex-1 h-10 text-sm')}
+                        />
+                        <Input
+                          value={player.number}
+                          onChange={changeNumber}
+                          placeholder="No."
+                          aria-label={`${String(player.battingOrder)}번 타자 등번호`}
+                          inputMode="numeric"
+                          className={cn(
+                            glassInput,
+                            'w-12 md:w-16 h-10 shrink-0 px-1 text-sm text-center',
+                          )}
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* 저장 / 불러오기 버튼 */}
@@ -716,14 +782,10 @@ export default function LineupPage() {
                   <div className="flex-1 flex gap-2">
                     <Input
                       value={saveName}
-                      onChange={(e) => setSaveName(e.target.value)}
+                      onChange={changeSaveName}
                       placeholder="라인업 이름 (선택)"
                       className={cn(glassInput, 'flex-1 h-9 text-sm')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleSaveLineup();
-                        if (e.key === 'Escape') setSaveDialogOpen(false);
-                      }}
-                      autoFocus
+                      onKeyDown={handleSaveKey}
                     />
                     <Button
                       size="sm"
@@ -736,7 +798,7 @@ export default function LineupPage() {
                       size="sm"
                       variant="outline"
                       className="bg-white/[0.04] border-white/[0.06] hover:bg-white/[0.08] text-gray-300 cursor-pointer h-9"
-                      onClick={() => setSaveDialogOpen(false)}
+                      onClick={cancelSave}
                     >
                       취소
                     </Button>
@@ -751,7 +813,7 @@ export default function LineupPage() {
                         'transition-colors duration-200 text-white/80',
                       )}
                       variant="outline"
-                      onClick={() => setSaveDialogOpen(true)}
+                      onClick={openSave}
                       disabled={isExporting}
                     >
                       <Save className="w-4 h-4 mr-2" />
@@ -791,55 +853,62 @@ export default function LineupPage() {
                               <p className="text-sm">저장된 라인업이 없습니다</p>
                             </div>
                           ) : (
-                            savedLineups.map((saved) => (
-                              <div
-                                key={saved.id}
-                                className={cn(
-                                  'flex items-start gap-1 rounded-md',
-                                  'bg-white/[0.03] border border-white/[0.06]',
-                                  'hover:bg-white/[0.06] transition-colors duration-150',
-                                )}
-                              >
-                                {/* 불러오기와 삭제를 형제 버튼으로 둬서 키보드·터치 모두 각각 누를 수 있다 */}
-                                <button
-                                  type="button"
-                                  onClick={() => handleLoadLineup(saved)}
-                                  className="min-w-0 flex-1 cursor-pointer p-4 text-left"
+                            savedLineups.map((saved) => {
+                              function loadSaved() {
+                                handleLoadLineup(saved);
+                              }
+
+                              function removeSaved() {
+                                deleteLineup(saved.id);
+                              }
+                              return (
+                                <div
+                                  key={saved.id}
+                                  className={cn(
+                                    'flex items-start gap-1 rounded-md',
+                                    'bg-white/[0.03] border border-white/[0.06]',
+                                    'hover:bg-white/[0.06] transition-colors duration-150',
+                                  )}
                                 >
-                                  <p className="font-semibold text-sm text-white truncate">
-                                    {saved.name}
-                                  </p>
-                                  <span className="flex items-center gap-1.5 mt-1 text-xs text-white/50">
-                                    <Clock className="w-3 h-3" />
-                                    {new Date(saved.savedAt).toLocaleString('ko-KR', {
-                                      month: 'short',
-                                      day: 'numeric',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}
-                                  </span>
-                                  {/* 라인업 요약 */}
-                                  <span className="mt-2 block text-xs text-white/50 truncate">
-                                    {saved.lineup
-                                      .filter((p) => p.name)
-                                      .map((p) => p.name)
-                                      .join(', ') || '빈 라인업'}
-                                  </span>
-                                </button>
-                                <Button
-                                  type="button"
-                                  size="icon"
-                                  variant="ghost"
-                                  aria-label={`${saved.name} 삭제`}
-                                  className="m-2 h-10 w-10 shrink-0 cursor-pointer text-white/50 hover:text-red-400 hover:bg-red-500/10"
-                                  onClick={() => {
-                                    deleteLineup(saved.id);
-                                  }}
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              </div>
-                            ))
+                                  {/* 불러오기와 삭제를 형제 버튼으로 둬서 키보드·터치 모두 각각 누를 수 있다 */}
+                                  <button
+                                    type="button"
+                                    onClick={loadSaved}
+                                    className="min-w-0 flex-1 cursor-pointer p-4 text-left"
+                                  >
+                                    <p className="font-semibold text-sm text-white truncate">
+                                      {saved.name}
+                                    </p>
+                                    <span className="flex items-center gap-1.5 mt-1 text-xs text-white/50">
+                                      <Clock className="w-3 h-3" />
+                                      {new Date(saved.savedAt).toLocaleString('ko-KR', {
+                                        month: 'short',
+                                        day: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                      })}
+                                    </span>
+                                    {/* 라인업 요약 */}
+                                    <span className="mt-2 block text-xs text-white/50 truncate">
+                                      {saved.lineup
+                                        .filter((p) => p.name)
+                                        .map((p) => p.name)
+                                        .join(', ') || '빈 라인업'}
+                                    </span>
+                                  </button>
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`${saved.name} 삭제`}
+                                    className="m-2 h-10 w-10 shrink-0 cursor-pointer text-white/50 hover:text-red-400 hover:bg-red-500/10"
+                                    onClick={removeSaved}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              );
+                            })
                           )}
                         </div>
                       </SheetContent>
@@ -865,7 +934,7 @@ export default function LineupPage() {
                 </Button>
                 <Button
                   className="flex-1 bg-red-500 hover:bg-red-600 transition-colors duration-200 text-white cursor-pointer"
-                  onClick={handleDownloadImage}
+                  onClick={downloadImage}
                   disabled={isExporting}
                 >
                   <Download className="w-4 h-4 mr-2" />
@@ -874,7 +943,6 @@ export default function LineupPage() {
               </div>
             </div>
           </div>
-
         </div>
       </main>
     </>

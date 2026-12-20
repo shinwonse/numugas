@@ -10,8 +10,18 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import { formatInning, parseInning } from '@/lib/inning';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
+
+const chartMargin = { top: 5, right: 12, bottom: 5, left: 0 } as const;
+const axisDomain: [number, 'auto'] = [0, 'auto'];
+function pointStyle(key: string) {
+  return { r: 3.5, fill: `var(--color-${key})` };
+}
+const activePoint = { r: 5.5 } as const;
+function colorStyle(backgroundColor?: string) {
+  return { backgroundColor };
+}
 
 type Row = { season: string } & Record<string, number | string | null>;
 
@@ -40,9 +50,31 @@ const toInteger = (value: number) => String(Math.round(value));
  */
 function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
   const [groupKey, setGroupKey] = useState(groups[0].key);
-  if (data.length < 2) return null;
 
   const group = groups.find((g) => g.key === groupKey) ?? groups[0];
+  const formatTick = useCallback((v: number) => group.format(v, ''), [group]);
+  const formatTooltip = useCallback<
+    NonNullable<React.ComponentProps<typeof ChartTooltipContent>['formatter']>
+  >(
+    (value, name, entry) => (
+      <div className="flex w-full items-center justify-between gap-4">
+        <span className="flex items-center gap-1.5 text-white/60">
+          <span
+            className="h-2 w-2 rounded-full"
+            style={colorStyle(entry.color)}
+          />
+          {group.config[String(name)].label}
+        </span>
+        <span className="font-mono font-medium tabular-nums text-white">
+          {typeof value === 'number'
+            ? group.format(value, String(name))
+            : value}
+        </span>
+      </div>
+    ),
+    [group],
+  );
+  if (data.length < 2) return null;
   const keys = Object.keys(group.config);
 
   return (
@@ -61,10 +93,7 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
         config={group.config}
         className="h-[260px] w-full md:h-[300px]"
       >
-        <LineChart
-          data={data}
-          margin={{ top: 5, right: 12, bottom: 5, left: 0 }}
-        >
+        <LineChart data={data} margin={chartMargin}>
           <CartesianGrid
             strokeDasharray="3 3"
             stroke="rgba(255,255,255,0.08)"
@@ -83,31 +112,12 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
             tickLine={false}
             axisLine={false}
             width={44}
-            domain={[0, 'auto']}
+            domain={axisDomain}
             allowDecimals={group.key === 'rate'}
-            tickFormatter={(v: number) => group.format(v, '')}
+            tickFormatter={formatTick}
           />
           <ChartTooltip
-            content={
-              <ChartTooltipContent
-                formatter={(value, name, entry) => (
-                  <div className="flex w-full items-center justify-between gap-4">
-                    <span className="flex items-center gap-1.5 text-white/60">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: entry.color }}
-                      />
-                      {group.config[String(name)].label}
-                    </span>
-                    <span className="font-mono font-medium tabular-nums text-white">
-                      {typeof value === 'number'
-                        ? group.format(value, String(name))
-                        : value}
-                    </span>
-                  </div>
-                )}
-              />
-            }
+            content={<ChartTooltipContent formatter={formatTooltip} />}
           />
           {keys.map((key) => (
             <Line
@@ -116,8 +126,8 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
               dataKey={key}
               stroke={`var(--color-${key})`}
               strokeWidth={2.5}
-              dot={{ r: 3.5, fill: `var(--color-${key})` }}
-              activeDot={{ r: 5.5 }}
+              dot={pointStyle(key)}
+              activeDot={activePoint}
               isAnimationActive={false}
             />
           ))}
@@ -132,7 +142,7 @@ function TrendChart({ data, groups }: { data: Row[]; groups: MetricGroup[] }) {
           >
             <span
               className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: group.config[key].color }}
+              style={colorStyle(group.config[key].color)}
             />
             {group.config[key].label}
           </li>

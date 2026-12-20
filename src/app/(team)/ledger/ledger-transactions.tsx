@@ -32,9 +32,7 @@ import { useMemo, useState } from 'react';
 import { deleteLedgerEntry, saveLedgerEntry } from './actions';
 import type { LedgerSession } from './ledger-app';
 
-type ActionResult =
-  | { ok: true; data: LedgerData }
-  | { ok: false; status: number; error: string };
+type ActionResult = { ok: true; data: LedgerData } | { ok: false; status: number; error: string };
 
 const dialogClass =
   'max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border-white/10 bg-[#0c0c10] text-white sm:rounded-lg [&>button]:text-white/60';
@@ -55,24 +53,17 @@ export function LedgerTransactions({
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<LedgerEntry | 'new' | null>(null);
 
-  const rows = useMemo(
-    () => withRunningBalance(ledger.openingBalance, ledger.entries),
-    [ledger],
-  );
+  const rows = useMemo(() => withRunningBalance(ledger.openingBalance, ledger.entries), [ledger]);
   const balance = rows.length ? rows[rows.length - 1].balance : ledger.openingBalance;
 
   const thisMonth = todayKstKey().slice(0, 7);
-  const monthSummary = summarize(
-    ledger.entries.filter((e) => e.entry_date.startsWith(thisMonth)),
-  );
+  const monthSummary = summarize(ledger.entries.filter((e) => e.entry_date.startsWith(thisMonth)));
 
   // 최신 월이 위로, 월 안에서도 최신 거래가 위로
   const months = useMemo(() => {
     const q = query.trim();
     const filtered = q
-      ? rows.filter(
-          (r) => r.counterparty.includes(q) || (r.memo ?? '').includes(q),
-        )
+      ? rows.filter((r) => r.counterparty.includes(q) || (r.memo ?? '').includes(q))
       : rows;
     const map = new Map<string, typeof rows>();
     for (const row of [...filtered].reverse()) {
@@ -82,14 +73,24 @@ export function LedgerTransactions({
     return [...map.entries()];
   }, [rows, query]);
 
+  function changeQuery(e: React.ChangeEvent<HTMLInputElement>) {
+    setQuery(e.target.value);
+  }
+
+  function newEntry() {
+    setEditing('new');
+  }
+
+  function closeEditor() {
+    setEditing(null);
+  }
+
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div className="col-span-2 rounded-lg border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-xl md:col-span-1">
           <p className="text-xs text-white/50">현재 잔액</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums md:text-3xl">
-            {formatWon(balance)}
-          </p>
+          <p className="mt-1 text-2xl font-bold tabular-nums md:text-3xl">{formatWon(balance)}</p>
         </div>
         <div className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-xl">
           <p className="text-xs text-white/50">이번 달 입금</p>
@@ -110,7 +111,7 @@ export function LedgerTransactions({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={changeQuery}
             placeholder="이름·내용 검색"
             aria-label="거래 검색"
             className={cn(inputClass, 'pl-9')}
@@ -119,7 +120,7 @@ export function LedgerTransactions({
         {isAdmin && (
           <button
             type="button"
-            onClick={() => setEditing('new')}
+            onClick={newEntry}
             className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-red-500 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-red-600"
           >
             <Plus className="h-4 w-4" />
@@ -158,9 +159,7 @@ export function LedgerTransactions({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm">{row.counterparty}</span>
                           {row.memo && (
-                            <span className="block truncate text-xs text-white/40">
-                              {row.memo}
-                            </span>
+                            <span className="block truncate text-xs text-white/40">{row.memo}</span>
                           )}
                         </span>
                         <span className="shrink-0 text-right">
@@ -179,12 +178,16 @@ export function LedgerTransactions({
                         </span>
                       </>
                     );
+                    function editEntry() {
+                      setEditing(row);
+                    }
+
                     return (
                       <li key={row.id}>
                         {isAdmin ? (
                           <button
                             type="button"
-                            onClick={() => setEditing(row)}
+                            onClick={editEntry}
                             aria-label={`${row.entry_date} ${row.counterparty} 수정`}
                             className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04]"
                           >
@@ -208,7 +211,7 @@ export function LedgerTransactions({
           key={editing === 'new' ? 'new' : (editing?.id ?? 'closed')}
           editing={editing}
           secret={session.secret}
-          onClose={() => setEditing(null)}
+          onClose={closeEditor}
           onResult={onResult}
         />
       )}
@@ -237,7 +240,7 @@ function EntryDialog({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const input = { entry_date: date, kind, amount: parseAmount(amount), counterparty, memo };
     const parsed = validateLedgerEntry(input);
@@ -274,9 +277,46 @@ function EntryDialog({
     }
   };
 
+  function onEditorChange(open: boolean) {
+    if (!open) onClose();
+  }
+
+  function submitEntry(e: React.SubmitEvent<HTMLFormElement>) {
+    void submit(e);
+  }
+
+  function changeDate(e: React.ChangeEvent<HTMLInputElement>) {
+    setDate(e.target.value);
+  }
+
+  function changeAmount(e: React.ChangeEvent<HTMLInputElement>) {
+    setAmount(e.target.value);
+  }
+
+  function changeCounterparty(e: React.ChangeEvent<HTMLInputElement>) {
+    setCounterparty(e.target.value);
+  }
+
+  function changeMemo(e: React.ChangeEvent<HTMLInputElement>) {
+    setMemo(e.target.value);
+  }
+
+  function requestDelete() {
+    setConfirmDelete(true);
+  }
+
+  function onConfirmChange(open: boolean) {
+    if (!saving) setConfirmDelete(open);
+  }
+
+  function confirmRemoval(e: React.MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    void remove();
+  }
+
   return (
     <>
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
+      <Dialog open={editing !== null} onOpenChange={onEditorChange}>
         <DialogContent className={dialogClass}>
           <DialogHeader>
             <DialogTitle>{existing ? '내역 수정' : '내역 추가'}</DialogTitle>
@@ -284,31 +324,36 @@ function EntryDialog({
               잔액은 날짜 순서대로 자동 계산됩니다.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void submit(e)} className="space-y-4">
+          <form onSubmit={submitEntry} className="space-y-4">
             <div className="grid grid-cols-2 gap-1 rounded-md border border-white/10 bg-white/5 p-1">
               {(
                 [
                   ['income', '입금'],
                   ['expense', '출금'],
                 ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={kind === value}
-                  onClick={() => setKind(value)}
-                  className={cn(
-                    'cursor-pointer rounded-lg py-2 text-sm font-semibold transition-colors',
-                    kind === value
-                      ? value === 'income'
-                        ? 'bg-emerald-500/20 text-emerald-200'
-                        : 'bg-rose-500/20 text-rose-200'
-                      : 'text-white/40 hover:text-white/80',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
+              ).map(([value, label]) => {
+                function chooseKind() {
+                  setKind(value);
+                }
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={kind === value}
+                    onClick={chooseKind}
+                    className={cn(
+                      'cursor-pointer rounded-lg py-2 text-sm font-semibold transition-colors',
+                      kind === value
+                        ? value === 'income'
+                          ? 'bg-emerald-500/20 text-emerald-200'
+                          : 'bg-rose-500/20 text-rose-200'
+                        : 'text-white/40 hover:text-white/80',
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
@@ -316,7 +361,7 @@ function EntryDialog({
                 <input
                   type="date"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={changeDate}
                   className={inputClass}
                   required
                 />
@@ -325,11 +370,10 @@ function EntryDialog({
                 <span className="mb-1.5 block text-xs font-medium text-gray-400">금액 (원)</span>
                 <input
                   value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  onChange={changeAmount}
                   inputMode="numeric"
                   placeholder="30,000"
                   className={cn(inputClass, 'tabular-nums')}
-                  autoFocus
                   required
                 />
               </label>
@@ -340,7 +384,7 @@ function EntryDialog({
               </span>
               <input
                 value={counterparty}
-                onChange={(e) => setCounterparty(e.target.value)}
+                onChange={changeCounterparty}
                 placeholder="예: 신원세"
                 className={inputClass}
                 required
@@ -350,7 +394,7 @@ function EntryDialog({
               <span className="mb-1.5 block text-xs font-medium text-gray-400">비고 (선택)</span>
               <input
                 value={memo}
-                onChange={(e) => setMemo(e.target.value)}
+                onChange={changeMemo}
                 placeholder="예: 3분기 회비"
                 className={inputClass}
               />
@@ -366,7 +410,7 @@ function EntryDialog({
               {existing && (
                 <button
                   type="button"
-                  onClick={() => setConfirmDelete(true)}
+                  onClick={requestDelete}
                   disabled={saving}
                   className="cursor-pointer rounded-md border border-red-500/30 px-4 py-2.5 text-sm text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-50"
                 >
@@ -386,7 +430,7 @@ function EntryDialog({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={confirmDelete} onOpenChange={(open) => !saving && setConfirmDelete(open)}>
+      <AlertDialog open={confirmDelete} onOpenChange={onConfirmChange}>
         <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
             <AlertDialogTitle>내역을 삭제할까요?</AlertDialogTitle>
@@ -405,10 +449,7 @@ function EntryDialog({
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={saving}
-              onClick={(e) => {
-                e.preventDefault();
-                void remove();
-              }}
+              onClick={confirmRemoval}
               className="rounded-md bg-red-500 text-white hover:bg-red-600"
             >
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

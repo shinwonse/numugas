@@ -8,6 +8,19 @@ import type { TeamCareerStats } from '@/types/stats';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
+function segmentStyle(
+  segment: { value: number },
+  total: number,
+  isInView: boolean,
+  i: number,
+) {
+  return {
+    width: `${String((segment.value / total) * 100)}%`,
+    transform: isInView ? 'scaleX(1)' : 'scaleX(0)',
+    transition: `transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) ${String(i * 0.12)}s`,
+  };
+}
+
 interface StatsSectionProps {
   teamTotalStats: {
     win_rate: string;
@@ -50,11 +63,7 @@ function RecordBar({
         <span
           key={segment.key}
           className={cn('h-full origin-left', segment.className)}
-          style={{
-            width: `${String((segment.value / total) * 100)}%`,
-            transform: isInView ? 'scaleX(1)' : 'scaleX(0)',
-            transition: `transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) ${String(i * 0.12)}s`,
-          }}
+          style={segmentStyle(segment, total, isInView, i)}
         />
       ))}
     </div>

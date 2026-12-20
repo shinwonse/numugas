@@ -2,6 +2,11 @@
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import type { DuesRow, LedgerData, LedgerEntry } from '@/types/ledger';
 
+type LedgerRecord = Omit<LedgerEntry, 'id' | 'amount'> & {
+  id: string | number;
+  amount: string | number;
+};
+
 /** 회계 장부 전체 (잔액 기준값 + 거래내역 + 회비 현황). RLS로 공개 키 조회는 막혀 있다 */
 export async function loadLedger(): Promise<LedgerData> {
   const db = getSupabaseAdmin();
@@ -29,7 +34,7 @@ export async function loadLedger(): Promise<LedgerData> {
     openingBalance: Number(settings.data.opening_balance),
     openingDate: settings.data.opening_date as string,
     // bigint 컬럼은 문자열로 올 수 있어 숫자로 맞춘다
-    entries: (entries.data as LedgerEntry[]).map((e) => ({
+    entries: (entries.data as LedgerRecord[]).map((e) => ({
       ...e,
       id: Number(e.id),
       amount: Number(e.amount),

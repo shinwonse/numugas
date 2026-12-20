@@ -18,8 +18,8 @@ export async function generateMetadata({
   const parsed = parseMonthParam((await params).month);
   if (!parsed) return { title: '구단 캘린더' };
   return {
-    title: `구단 캘린더 - ${parsed.year}년 ${parsed.month}월`,
-    description: `담장NUMUGAS ${parsed.year}년 ${parsed.month}월 경기 및 구단 일정입니다.`,
+    title: `구단 캘린더 - ${String(parsed.year)}년 ${String(parsed.month)}월`,
+    description: `담장NUMUGAS ${String(parsed.year)}년 ${String(parsed.month)}월 경기 및 구단 일정입니다.`,
   };
 }
 

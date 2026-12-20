@@ -50,14 +50,11 @@ const PITCHER_SUM_FIELDS = [
 ];
 
 function aggregateBatterCareer(rows: any[]) {
-  const grouped: Record<string, any[]> = {};
-  for (const row of rows) {
-    (grouped[row.name] ??= []).push(row);
-  }
-  return Object.entries(grouped).map(([name, records]) => {
+  const grouped = Map.groupBy(rows, (row) => String(row.name));
+  return Array.from(grouped.entries()).map(([name, records]) => {
     const total: Record<string, number> = {};
     for (const f of BATTER_SUM_FIELDS) {
-      total[f] = records.reduce((acc, cur) => acc + (Number(cur[f]) || 0), 0);
+      total[f] = records.reduce<number>((acc, cur) => acc + (Number(cur[f]) || 0), 0);
     }
     const avg = total.atbats ? total.hits / total.atbats : 0;
     const obpDen =
@@ -77,16 +74,13 @@ function aggregateBatterCareer(rows: any[]) {
 }
 
 function aggregatePitcherCareer(rows: any[]) {
-  const grouped: Record<string, any[]> = {};
-  for (const row of rows) {
-    (grouped[row.name] ??= []).push(row);
-  }
-  return Object.entries(grouped).map(([name, records]) => {
+  const grouped = Map.groupBy(rows, (row) => String(row.name));
+  return Array.from(grouped.entries()).map(([name, records]) => {
     const total: Record<string, number> = {};
     for (const f of PITCHER_SUM_FIELDS) {
-      total[f] = records.reduce((acc, cur) => acc + (Number(cur[f]) || 0), 0);
+      total[f] = records.reduce<number>((acc, cur) => acc + (Number(cur[f]) || 0), 0);
     }
-    const totalInnings = records.reduce(
+    const totalInnings = records.reduce<number>(
       (acc, cur) => acc + parseInning(cur.innings),
       0,
     );
@@ -125,7 +119,7 @@ export const fetchBattingStatsBySeason = unstable_cache(
         .select('*')
         .eq('league', leagueFilter);
       if (error) throw new Error(`batter career (${leagueFilter}): ${error.message}`);
-      return aggregateBatterCareer(data ?? []);
+      return aggregateBatterCareer(data);
     }
 
     const { data, error } = await supabase
@@ -136,7 +130,7 @@ export const fetchBattingStatsBySeason = unstable_cache(
       .order('avg', { ascending: false });
     if (error)
       throw new Error(`batter ${season} (${leagueFilter}): ${error.message}`);
-    return data ?? [];
+    return data;
   },
   ['batting-stats-by-season'],
   { revalidate: 300, tags: ['stats'] },
@@ -152,7 +146,7 @@ export const fetchPitchingStatsBySeason = unstable_cache(
         .select('*')
         .eq('league', leagueFilter);
       if (error) throw new Error(`pitcher career (${leagueFilter}): ${error.message}`);
-      return aggregatePitcherCareer(data ?? []);
+      return aggregatePitcherCareer(data);
     }
 
     const { data, error } = await supabase
@@ -164,7 +158,7 @@ export const fetchPitchingStatsBySeason = unstable_cache(
       .order('hits', { ascending: true });
     if (error)
       throw new Error(`pitcher ${season} (${leagueFilter}): ${error.message}`);
-    return data ?? [];
+    return data;
   },
   ['pitching-stats-by-season'],
   { revalidate: 300, tags: ['stats'] },

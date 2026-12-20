@@ -9,6 +9,10 @@ import { rejectUnauthorizedCrawl } from '@/lib/crawl-auth';
 const BASE_URL = 'http://www.gameone.kr';
 const SCHEDULE_URL = `${BASE_URL}/club/info/schedule/table?club_idx=35417&kind=`;
 
+function absoluteUrl(path: string | undefined) {
+  return path ? BASE_URL + path : null;
+}
+
 function parseGames($: cheerio.CheerioAPI, season: number) {
   const rows = $('.game_table tbody tr');
   const games: any[] = [];
@@ -24,20 +28,14 @@ function parseGames($: cheerio.CheerioAPI, season: number) {
     const team1 = $gameDiv.find('.team1');
     const team2 = $gameDiv.find('.team2');
     const team1_name = team1.find('.team_name').text().trim();
-    const team1_emblem = team1.find('img').attr('src')
-      ? BASE_URL + team1.find('img').attr('src')
-      : null;
+    const team1_emblem = absoluteUrl(team1.find('img').attr('src'));
     const team1_score = team1.find('.score').text().trim();
     const team2_name = team2.find('.team_name').text().trim();
-    const team2_emblem = team2.find('img').attr('src')
-      ? BASE_URL + team2.find('img').attr('src')
-      : null;
+    const team2_emblem = absoluteUrl(team2.find('img').attr('src'));
     const team2_score = team2.find('.score').text().trim();
     const $resultA = cols.eq(4).find('a');
     const result_text = $resultA.text().trim();
-    const result_link = $resultA.attr('href')
-      ? BASE_URL + $resultA.attr('href')
-      : null;
+    const result_link = absoluteUrl($resultA.attr('href'));
     games.push({
       season,
       game_at,
@@ -57,7 +55,7 @@ function parseGames($: cheerio.CheerioAPI, season: number) {
   return games;
 }
 
-async function getLastPageNumber($: cheerio.CheerioAPI) {
+function getLastPageNumber($: cheerio.CheerioAPI) {
   let lastPage = 1;
   $('.pager ol.page li a').each((_, el) => {
     const page = Number($(el).text().trim());
@@ -70,12 +68,12 @@ async function crawlSeason(season: string) {
   const seasonUrl = `${SCHEDULE_URL}&season=${season}`;
   const { data: html } = await axiosInstance.get(seasonUrl);
   const $ = cheerio.load(html);
-  const lastPage = await getLastPageNumber($);
+  const lastPage = getLastPageNumber($);
 
   let games = parseGames($, Number(season));
   for (let page = 2; page <= lastPage; page++) {
     const { data: pageHtml } = await axiosInstance.get(
-      `${seasonUrl}&page=${page}`,
+      `${seasonUrl}&page=${String(page)}`,
     );
     games = games.concat(parseGames(cheerio.load(pageHtml), Number(season)));
   }
@@ -96,7 +94,7 @@ export async function GET(req: Request) {
     // 같은 배치 안에 중복 키가 있으면 upsert가 실패하므로 미리 제거
     allGames = Array.from(
       new Map(
-        allGames.map((g) => [`${g.game_at}|${g.team1_name}|${g.team2_name}`, g]),
+        allGames.map((g) => [`${String(g.game_at)}|${String(g.team1_name)}|${String(g.team2_name)}`, g]),
       ).values(),
     );
 

@@ -13,6 +13,10 @@ import { useState } from 'react';
 function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
   const [playing, setPlaying] = useState(false);
 
+  function play() {
+    setPlaying(true);
+  }
+
   return (
     <div className="grid items-center gap-5 md:grid-cols-[1.5fr_1fr] md:gap-10">
       <div className="relative aspect-video bg-black">
@@ -27,9 +31,7 @@ function YoutubeVideoContent({ video }: { video: YouTubeVideo }) {
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setPlaying(true);
-            }}
+            onClick={play}
             aria-label={`${video.title} 재생`}
             className="group absolute inset-0 cursor-pointer"
           >

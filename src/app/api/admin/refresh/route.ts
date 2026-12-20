@@ -1,6 +1,6 @@
 import { CRAWL_SECRET_HEADER } from '@/lib/crawl-auth';
 import { revalidatePath } from 'next/cache';
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 
@@ -29,8 +29,8 @@ export async function POST(req: NextRequest) {
 
   // Run crawls sequentially to avoid overloading
   for (const key of targetKeys) {
+    if (!Object.hasOwn(CRAWL_TARGETS, key)) continue;
     const target = CRAWL_TARGETS[key];
-    if (!target) continue;
 
     try {
       const origin = req.nextUrl.origin;
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
         const body = await res.json().catch(() => ({}));
         results[key] = {
           success: false,
-          message: body.error || `HTTP ${res.status}`,
+          message: body.error || `HTTP ${String(res.status)}`,
         };
       } else {
         results[key] = { success: true, message: `${target.label} 갱신 완료` };

@@ -1,5 +1,5 @@
 import EmptyState from './empty-state';
-import PlayerCard, { Player } from './player-card';
+import PlayerCard, { type Player } from './player-card';
 
 interface PlayerListProps {
   players: Player[];

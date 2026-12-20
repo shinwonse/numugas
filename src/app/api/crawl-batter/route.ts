@@ -52,8 +52,9 @@ type CrawlTask =
 function buildTasks(): CrawlTask[] {
   const tasks: CrawlTask[] = [];
   for (const [season, leagueMap] of Object.entries(LEAGUE_PARAMS)) {
+    if (!leagueMap) continue;
     for (const [league, paramsArr] of Object.entries(leagueMap)) {
-      if (!paramsArr || paramsArr.length === 0) continue;
+      if (paramsArr.length === 0) continue;
       tasks.push({
         kind: 'league',
         season,
@@ -123,7 +124,7 @@ async function fetchLeagueRows(
   const url =
     BASE_URL +
     `&kind=5&season=${encodeURIComponent(season)}` +
-    `&lig_idx=${params.lig_idx}&group=${params.group}&part=${params.part}`;
+    `&lig_idx=${String(params.lig_idx)}&group=${String(params.group)}&part=${String(params.part)}`;
   const { data: html } = await axiosInstance.get(url);
   return parseRows(html, season, league);
 }
@@ -135,16 +136,13 @@ async function fetchOverallRows(season: string) {
 }
 
 function mergeByName(rows: any[]): any[] {
-  const grouped: Record<string, any[]> = {};
-  for (const r of rows) {
-    (grouped[r.name] ??= []).push(r);
-  }
-  return Object.values(grouped).map((records) => {
+  const grouped = Map.groupBy(rows, (row) => String(row.name));
+  return Array.from(grouped.values()).map((records) => {
     if (records.length === 1) return records[0];
     const base = records[0];
     const total: Record<string, number> = {};
     for (const f of NUMERIC_FIELDS) {
-      total[f] = records.reduce(
+      total[f] = records.reduce<number>(
         (acc, cur) => acc + (Number(cur[f]) || 0),
         0,
       );

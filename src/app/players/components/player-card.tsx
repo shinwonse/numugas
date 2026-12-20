@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { PlayerCard3D } from '@/components/animated/player-card-3d';
 import { ImageUtils } from '@/lib/supabase-image';
 
@@ -22,13 +23,12 @@ export default function PlayerCard({ player, index = 0 }: PlayerCardProps) {
       ? ImageUtils.getCardSize(player.photo)
       : '/logo.webp';
 
-  return (
-    <PlayerCard3D
-      player={{
-        ...player,
-        photo: photoUrl,
-      }}
-      index={index}
-    />
+  const cardPlayer = useMemo(
+    () => ({
+      ...player,
+      photo: photoUrl,
+    }),
+    [player, photoUrl],
   );
+  return <PlayerCard3D player={cardPlayer} index={index} />;
 }

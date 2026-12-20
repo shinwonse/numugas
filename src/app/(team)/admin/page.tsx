@@ -45,7 +45,7 @@ export default function AdminPage() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  const handleAuth = (e: React.FormEvent) => {
+  const handleAuth = (e: React.SubmitEvent) => {
     e.preventDefault();
     if (secret.trim()) {
       setIsAuthenticated(true);
@@ -89,6 +89,14 @@ export default function AdminPage() {
     }
   };
 
+  function changeSecret(e: React.ChangeEvent<HTMLInputElement>) {
+    setSecret(e.target.value);
+  }
+
+  function refreshAll() {
+    void handleRefresh();
+  }
+
   if (!isAuthenticated) {
     return (
       // 회계 장부 잠금 화면과 같은 구성: 제목 + 안내 + 입력
@@ -107,7 +115,7 @@ export default function AdminPage() {
                 <input
                   type="password"
                   value={secret}
-                  onChange={(e) => setSecret(e.target.value)}
+                  onChange={changeSecret}
                   placeholder="관리자 키"
                   autoComplete="off"
                   className={cn(
@@ -117,7 +125,6 @@ export default function AdminPage() {
                     'focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/20',
                     'transition-all',
                   )}
-                  autoFocus
                 />
               </div>
               {error && (
@@ -150,7 +157,7 @@ export default function AdminPage() {
 
           {/* 전체 갱신 */}
           <button
-            onClick={() => handleRefresh()}
+            onClick={refreshAll}
             disabled={isLoading}
             className={cn(
               'w-full mb-6 p-5 rounded-lg font-medium',
@@ -180,10 +187,14 @@ export default function AdminPage() {
               const result = results?.[target.key];
               const isTargetLoading = loadingTargets.has(target.key);
 
+              function refreshTarget() {
+                void handleRefresh([target.key]);
+              }
+
               return (
                 <button
                   key={target.key}
-                  onClick={() => handleRefresh([target.key])}
+                  onClick={refreshTarget}
                   disabled={isLoading}
                   className={cn(
                     'p-4 rounded-md text-left',

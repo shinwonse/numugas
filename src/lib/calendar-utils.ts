@@ -27,7 +27,7 @@ export function parseGameDate(raw: string, season: number): string | null {
   };
   const weekdayFits = (year: number) =>
     WEEKDAY_LABELS[new Date(Date.UTC(year, m - 1, d)).getUTCDay()] ===
-    weekdayLabel?.trim();
+    weekdayLabel.trim();
 
   let year = season;
   if (
@@ -42,7 +42,7 @@ export function parseGameDate(raw: string, season: number): string | null {
   if (!isValidDate(year)) return null;
 
   const pad = (v: string) => v.padStart(2, '0');
-  return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${minute}:00+09:00`;
+  return `${String(year)}-${pad(month)}-${pad(day)}T${pad(hour)}:${minute}:00+09:00`;
 }
 
 export function resultFromScore(ours: number, theirs: number): GameResult {
@@ -92,7 +92,7 @@ export function parseMonthParam(
 }
 
 export function formatMonthParam(year: number, month: number): string {
-  return `${year}-${String(month).padStart(2, '0')}`;
+  return `${String(year)}-${String(month).padStart(2, '0')}`;
 }
 
 export function shiftMonth(

@@ -5,6 +5,10 @@ import { ChevronRight, Lock } from 'lucide-react';
 import Link from 'next/link';
 import type { Metadata } from 'next/types';
 
+const menuStyles = TEAM_ITEMS.map((_, i) => ({
+  animationDelay: String(i * 40) + 'ms',
+}));
+
 export const metadata: Metadata = {
   title: '팀 메뉴',
   robots: { index: false, follow: false },
@@ -21,7 +25,7 @@ export default function TeamHubPage() {
             <li
               key={item.href}
               className="motion-safe:animate-[row-in_.25s_backwards]"
-              style={{ animationDelay: String(i * 40) + 'ms' }}
+              style={menuStyles[i]}
             >
               <Link
                 href={item.href}

@@ -6,7 +6,9 @@ const STATIC_ASSETS = ['/', '/players', '/stats', '/about'];
 const TEAM_PATHS = ['/team', '/lineup', '/fields', '/ledger', '/admin'];
 
 function isTeamPath(pathname) {
-  return TEAM_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return TEAM_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -18,18 +20,57 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
       ),
-    ),
   );
   self.clients.claim();
 });
 
 /** 파일명에 해시가 붙어 내용이 바뀌지 않는 정적 파일 */
 function isImmutableAsset(url) {
-  return url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/fonts/');
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/fonts/')
+  );
+}
+
+async function fetchAndCache(event) {
+  const { request } = event;
+  const response = await fetch(request);
+  if (response.ok) {
+    const clone = response.clone();
+    // 캐시 용량 부족 등이 정상 응답까지 막지 않도록 별도로 처리한다.
+    event.waitUntil(
+      caches
+        .open(CACHE_NAME)
+        .then((cache) => cache.put(request, clone))
+        .catch(() => undefined),
+    );
+  }
+  return response;
+}
+
+async function cachedAsset(event) {
+  return (await caches.match(event.request)) ?? fetchAndCache(event);
+}
+
+async function navigate(event) {
+  try {
+    return await fetchAndCache(event);
+  } catch {
+    return (
+      (await caches.match(event.request)) ??
+      (await caches.match('/')) ??
+      new Response('Offline', { status: 503 })
+    );
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -43,41 +84,9 @@ self.addEventListener('fetch', (event) => {
   // Next.js 화면 데이터(RSC) 요청은 브라우저/라우터 캐시에 맡긴다
   if (url.searchParams.has('_rsc') || request.headers.get('RSC')) return;
 
-  // 정적 파일: 캐시 우선
   if (isImmutableAsset(url)) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ??
-          fetch(request).then((response) => {
-            if (response.ok) {
-              const clone = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            }
-            return response;
-          }),
-      ),
-    );
-    return;
-  }
-
-  // 페이지 이동: 네트워크 우선, 오프라인이면 저장해 둔 페이지(없으면 홈)
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match(request)
-            .then((cached) => cached ?? caches.match('/'))
-            .then((cached) => cached ?? new Response('Offline', { status: 503 })),
-        ),
-    );
+    event.respondWith(cachedAsset(event));
+  } else if (request.mode === 'navigate') {
+    event.respondWith(navigate(event));
   }
 });

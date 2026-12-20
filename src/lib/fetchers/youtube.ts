@@ -19,7 +19,7 @@ export async function fetchLatestYouTubeVideo(): Promise<YouTubeVideo | null> {
       `https://www.googleapis.com/youtube/v3/search?key=${apiKey}&channelId=${CHANNEL_ID}&part=snippet,id&order=date&maxResults=1&type=video`,
       { next: { revalidate: 3600 } },
     );
-    if (!response.ok) throw new Error(`YouTube API ${response.status}`);
+    if (!response.ok) throw new Error(`YouTube API ${String(response.status)}`);
 
     const data = (await response.json()) as {
       items?: {

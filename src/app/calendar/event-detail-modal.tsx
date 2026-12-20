@@ -21,13 +21,12 @@ export function EventDetailModal({
 }) {
   const router = useRouter();
 
+  function changeOpen(open: boolean) {
+    if (!open) router.back();
+  }
+
   return (
-    <DialogPrimitive.Root
-      defaultOpen
-      onOpenChange={(open) => {
-        if (!open) router.back();
-      }}
-    >
+    <DialogPrimitive.Root defaultOpen onOpenChange={changeOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content

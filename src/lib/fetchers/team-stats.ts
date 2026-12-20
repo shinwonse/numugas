@@ -10,22 +10,11 @@ export async function fetchTeamTotalStats(): Promise<TeamTotalStats> {
     throw error;
   }
 
-  if (!data || !Array.isArray(data)) {
-    console.warn('No team records data found, returning defaults');
-    return {
-      win: 0,
-      lose: 0,
-      draw: 0,
-      total_games: 0,
-      win_rate: 0,
-    };
-  }
-
-  const total = data.reduce(
+  const total = data.reduce<Pick<TeamTotalStats, 'win' | 'lose' | 'draw'>>(
     (acc, cur) => {
-      acc.win += cur.win || 0;
-      acc.lose += cur.lose || 0;
-      acc.draw += cur.draw || 0;
+      acc.win += Number(cur.win) || 0;
+      acc.lose += Number(cur.lose) || 0;
+      acc.draw += Number(cur.draw) || 0;
       return acc;
     },
     { win: 0, lose: 0, draw: 0 },

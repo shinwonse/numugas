@@ -47,6 +47,14 @@ export function OpponentList({
     ? records.filter((r) => r.opponent.toLowerCase().includes(keyword))
     : records;
 
+  function changeQuery(e: React.ChangeEvent<HTMLInputElement>) {
+    setQuery(e.target.value);
+  }
+
+  function clearQuery() {
+    setQuery('');
+  }
+
   return (
     <div className="space-y-3">
       <div className="relative">
@@ -57,9 +65,7 @@ export function OpponentList({
         <input
           type="search"
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-          }}
+          onChange={changeQuery}
           placeholder="팀 이름 검색"
           aria-label="팀 이름 검색"
           className="h-11 w-full rounded-md border border-white/10 bg-white/[0.04] pl-10 pr-10 text-base text-white placeholder:text-zinc-400 focus:border-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 md:text-sm [&::-webkit-search-cancel-button]:hidden"
@@ -67,9 +73,7 @@ export function OpponentList({
         {query && (
           <button
             type="button"
-            onClick={() => {
-              setQuery('');
-            }}
+            onClick={clearQuery}
             aria-label="검색어 지우기"
             className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/10 hover:text-white"
           >
@@ -87,15 +91,17 @@ export function OpponentList({
           {filtered.map((record, index) => {
             const isOpen = openTeam === record.opponent;
             const panelId = `opponent-panel-${String(index)}`;
+            function toggleTeam() {
+              setOpenTeam(isOpen ? null : record.opponent);
+            }
+
             return (
               <li key={record.opponent} ref={isOpen ? openRowRef : undefined}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
-                  onClick={() => {
-                    setOpenTeam(isOpen ? null : record.opponent);
-                  }}
+                  onClick={toggleTeam}
                   className="flex w-full cursor-pointer items-center gap-2 px-3 py-3.5 text-left transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none md:px-5"
                 >
                   <span className="min-w-0 flex-1">

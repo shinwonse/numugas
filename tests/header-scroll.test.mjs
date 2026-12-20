@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
 import { createJiti } from 'jiti';
 
 const { trackHeader } = await createJiti(import.meta.url).import(

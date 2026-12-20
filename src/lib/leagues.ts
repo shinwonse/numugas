@@ -33,7 +33,7 @@ export type LeagueParams = {
 // 같은 시즌·같은 리그에 여러 group이 있는 경우 (전·후반기 등) 배열로 통합
 export const LEAGUE_PARAMS: Record<
   string,
-  Partial<Record<League, LeagueParams[]>>
+  Partial<Record<League, LeagueParams[]>> | undefined
 > = {
   '2026': {
     ECOKING: [{ lig_idx: 733, group: 172, part: 2 }],

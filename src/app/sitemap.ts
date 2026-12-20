@@ -69,7 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     if (data) {
       playerPages = data.map((player) => ({
-        url: `${baseUrl}/players/${player.number}`,
+        url: `${baseUrl}/players/${String(player.number)}`,
         lastModified: new Date(),
         changeFrequency: 'weekly' as const,
         priority: 0.6,

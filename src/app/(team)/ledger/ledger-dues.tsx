@@ -52,9 +52,16 @@ export function LedgerDues({
   const [error, setError] = useState<string | null>(null);
 
   const members = useMemo(() => {
-    const map = new Map<string, { name: string; order: number; statuses: Partial<Record<number, DuesRow>> }>();
+    const map = new Map<
+      string,
+      { name: string; order: number; statuses: Partial<Record<number, DuesRow>> }
+    >();
     for (const row of dues.filter((d) => d.year === year)) {
-      const entry = map.get(row.member_name) ?? { name: row.member_name, order: row.sort_order, statuses: {} };
+      const entry = map.get(row.member_name) ?? {
+        name: row.member_name,
+        order: row.sort_order,
+        statuses: {},
+      };
       entry.statuses[row.quarter] = row;
       map.set(row.member_name, entry);
     }
@@ -83,34 +90,58 @@ export function LedgerDues({
   };
 
   const toggle = async (name: string, quarter: number, current: DuesStatus) => {
-    const key = `${name}-${quarter}`;
+    const key = `${name}-${String(quarter)}`;
     setPendingCell(key);
-    await run(() => setDuesStatus(session.secret, year, name, quarter, NEXT_STATUS[current]));
+    await run(async () =>
+      setDuesStatus(session.secret, year, name, quarter, NEXT_STATUS[current]),
+    );
     setPendingCell(null);
   };
 
-  const addMember = async (e: React.FormEvent<HTMLFormElement>) => {
+  const addMember = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!newName.trim()) return;
     setBusy(true);
-    if (await run(() => addDuesMember(session.secret, year, newName))) setNewName('');
+    if (await run(async () => addDuesMember(session.secret, year, newName)))
+      setNewName('');
     setBusy(false);
   };
 
   const nextYear = (years[0] ?? year) + 1;
   const startYear = async () => {
-    if (!window.confirm(`${nextYear}년 회비 명단을 ${nextYear - 1}년 명단으로 시작할까요?`)) return;
+    if (
+      !window.confirm(
+        `${String(nextYear)}년 회비 명단을 ${String(nextYear - 1)}년 명단으로 시작할까요?`,
+      )
+    )
+      return;
     setBusy(true);
-    if (await run(() => startDuesYear(session.secret, nextYear))) setYear(nextYear);
+    if (await run(async () => startDuesYear(session.secret, nextYear))) setYear(nextYear);
     setBusy(false);
   };
+
+  function changeYear(e: React.ChangeEvent<HTMLSelectElement>) {
+    setYear(Number(e.target.value));
+  }
+
+  function createYear() {
+    void startYear();
+  }
+
+  function submitMember(e: React.SubmitEvent<HTMLFormElement>) {
+    void addMember(e);
+  }
+
+  function changeName(e: React.ChangeEvent<HTMLInputElement>) {
+    setNewName(e.target.value);
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
+          onChange={changeYear}
           aria-label="연도"
           className="cursor-pointer rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:outline-none"
         >
@@ -123,7 +154,7 @@ export function LedgerDues({
         {isAdmin && (
           <button
             type="button"
-            onClick={() => void startYear()}
+            onClick={createYear}
             disabled={busy}
             className="ml-auto cursor-pointer rounded-md px-3 py-2 text-xs text-white/50 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-50"
           >
@@ -156,7 +187,7 @@ export function LedgerDues({
                 <td className="px-4 py-2.5 font-medium">{m.name}</td>
                 {QUARTERS.map((q) => {
                   const status = m.statuses[q]?.status ?? 'unpaid';
-                  const key = `${m.name}-${q}`;
+                  const key = `${m.name}-${String(q)}`;
                   const chip = (
                     <span
                       className={cn(
@@ -171,14 +202,18 @@ export function LedgerDues({
                       )}
                     </span>
                   );
+                  function toggleStatus() {
+                    void toggle(m.name, q, status);
+                  }
+
                   return (
                     <td key={q} className="px-1 py-1.5 text-center">
                       {isAdmin ? (
                         <button
                           type="button"
                           disabled={pendingCell !== null}
-                          onClick={() => void toggle(m.name, q, status)}
-                          aria-label={`${m.name} ${q}분기 ${DUES_STATUS_LABELS[status]}, 눌러서 변경`}
+                          onClick={toggleStatus}
+                          aria-label={`${m.name} ${String(q)}분기 ${DUES_STATUS_LABELS[status]}, 눌러서 변경`}
                           className="min-h-11 cursor-pointer rounded-lg p-1 transition-opacity hover:opacity-80 disabled:cursor-wait"
                         >
                           {chip}
@@ -208,11 +243,11 @@ export function LedgerDues({
       </div>
 
       {isAdmin && (
-        <form onSubmit={(e) => void addMember(e)} className="flex gap-2">
+        <form onSubmit={submitMember} className="flex gap-2">
           <input
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder={`${year}년 명단에 추가할 이름`}
+            onChange={changeName}
+            placeholder={`${String(year)}년 명단에 추가할 이름`}
             aria-label="추가할 이름"
             className="flex-1 rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-gray-600 focus:border-red-500/50 focus:outline-none"
           />

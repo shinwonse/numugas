@@ -134,7 +134,7 @@ export async function addDuesMember(
       .eq('year', year)
       .order('sort_order', { ascending: false })
       .limit(1);
-    const sortOrder = (last?.[0]?.sort_order ?? 0) + 1;
+    const sortOrder = Number(last?.[0]?.sort_order ?? 0) + 1;
     const { error } = await db.from('dues_status').insert(
       [1, 2, 3, 4].map((quarter) => ({
         year,
@@ -145,7 +145,7 @@ export async function addDuesMember(
       })),
     );
     if (error) {
-      if (error.code === '23505') throw new Error(`${name}은(는) 이미 ${year}년 명단에 있습니다.`);
+      if (error.code === '23505') throw new Error(`${name}은(는) 이미 ${String(year)}년 명단에 있습니다.`);
       throw error;
     }
     return loadLedger();
@@ -167,7 +167,7 @@ export async function startDuesYear(
       .from('dues_status')
       .select('year', { count: 'exact', head: true })
       .eq('year', year);
-    if ((count ?? 0) > 0) throw new Error(`${year}년 명단이 이미 있습니다.`);
+    if ((count ?? 0) > 0) throw new Error(`${String(year)}년 명단이 이미 있습니다.`);
 
     // 직전 연도 4분기 기준: 휴면 회원은 휴면 유지, 나머지는 미납으로 시작
     const { data: prev, error: prevError } = await db
@@ -178,7 +178,7 @@ export async function startDuesYear(
       .order('sort_order');
     if (prevError) throw prevError;
 
-    const rows = (prev ?? []).flatMap((m) =>
+    const rows = prev.flatMap((m) =>
       [1, 2, 3, 4].map((quarter) => ({
         year,
         member_name: m.member_name,

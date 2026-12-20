@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { cn } from '@/lib/cn';
 import Link from 'next/link';
 
@@ -90,8 +91,15 @@ export default function StatsTabs({
   className,
   onTabClick,
 }: StatsTabsProps) {
-  const colClass = getColClass(tabs.length);
   const activeIndex = tabs.findIndex((tab) => tab.key === current);
+  const markerStyle = useMemo(
+    () => ({
+      width: `calc((100% - 8px - ${String((tabs.length - 1) * 4)}px) / ${String(tabs.length)})`,
+      transform: `translateX(calc(${String(activeIndex)} * (100% + 4px)))`,
+    }),
+    [activeIndex, tabs.length],
+  );
+  const colClass = getColClass(tabs.length);
 
   return (
     <div
@@ -111,20 +119,17 @@ export default function StatsTabs({
         <span
           aria-hidden
           className="absolute bottom-1 left-1 top-1 rounded-sm bg-[#bd2631] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{
-            width: `calc((100% - 8px - ${String((tabs.length - 1) * 4)}px) / ${String(tabs.length)})`,
-            transform: `translateX(calc(${String(activeIndex)} * (100% + 4px)))`,
-          }}
+          style={markerStyle}
         />
       )}
       {tabs.map((tab) => {
         const isActive = tab.key === current;
-        const handleClick = (e: React.MouseEvent) => {
+        function handleClick(e: React.MouseEvent) {
           if (onTabClick) {
             e.preventDefault();
             onTabClick(tab.key);
           }
-        };
+        }
         return (
           <StatsTabButton
             key={tab.key}

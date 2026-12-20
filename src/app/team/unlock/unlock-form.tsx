@@ -27,7 +27,7 @@ export function UnlockForm({ next }: { next: string }) {
           placeholder="비밀번호"
           aria-label="팀 비밀번호"
           autoComplete="current-password"
-          autoFocus
+
           required
           className="h-12 w-full rounded-sm border border-white/20 bg-white/5 pl-10 pr-4 text-base text-white placeholder:text-zinc-400 focus:border-red-500/50 focus:outline-none focus:ring-1 focus:ring-red-500/20"
         />

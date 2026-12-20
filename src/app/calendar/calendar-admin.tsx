@@ -113,7 +113,7 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
   }, [editor, deleting]);
 
   // Server Action 응답에 갱신된 화면이 함께 오므로 별도 refresh가 필요 없다
-  const save = async (payload: ClubEventPayload) => {
+  async function save(payload: ClubEventPayload) {
     if (!secret || !editor) return;
     const result = await saveClubEventAction(
       secret,
@@ -128,7 +128,7 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
       throw new Error(result.error);
     }
     setEditor(null);
-  };
+  }
 
   const confirmDelete = async () => {
     if (!secret || !deleting) return;
@@ -139,8 +139,7 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
       if (result.ok) {
         setDeleting(null);
         deleting.onDeleted?.();
-      }
-      else if (result.status === 401) handleAuthFailure();
+      } else if (result.status === 401) handleAuthFailure();
       else setDeleteError(result.error);
     } catch {
       setDeleteError('서버 연결에 실패했습니다.');
@@ -171,6 +170,38 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
     [requireAdmin],
   );
 
+  function changeUnlock(open: boolean) {
+    setUnlockOpen(open);
+    // 키 입력을 취소하면 대기 중이던 동작도 버린다
+    if (!open) pendingRef.current = null;
+  }
+
+  function unlock(key: string) {
+    setSecret(key);
+    setUnlockOpen(false);
+    const pending = pendingRef.current;
+    pendingRef.current = null;
+    pending?.();
+  }
+
+  function changeEditor(open: boolean) {
+    if (!open) setEditor(null);
+  }
+
+  function cancelEditor() {
+    setEditor(null);
+  }
+
+  function changeDelete(open: boolean) {
+    if (!open && !isDeleting) setDeleting(null);
+  }
+
+  function deleteEvent(e: React.MouseEvent<HTMLButtonElement>) {
+    // 삭제가 끝날 때까지 닫지 않는다
+    e.preventDefault();
+    void confirmDelete();
+  }
+
   return (
     <CalendarAdminContext.Provider value={value}>
       {children}
@@ -178,26 +209,11 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
       <UnlockDialog
         open={unlockOpen}
         initialError={unlockError}
-        onOpenChange={(open) => {
-          setUnlockOpen(open);
-          // 키 입력을 취소하면 대기 중이던 동작도 버린다
-          if (!open) pendingRef.current = null;
-        }}
-        onUnlocked={(key) => {
-          setSecret(key);
-          setUnlockOpen(false);
-          const pending = pendingRef.current;
-          pendingRef.current = null;
-          pending?.();
-        }}
+        onOpenChange={changeUnlock}
+        onUnlocked={unlock}
       />
 
-      <Dialog
-        open={editor !== null}
-        onOpenChange={(open) => {
-          if (!open) setEditor(null);
-        }}
-      >
+      <Dialog open={editor !== null} onOpenChange={changeEditor}>
         <DialogContent className={dialogClass}>
           <DialogHeader>
             <DialogTitle>
@@ -217,25 +233,19 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
               }
               submitLabel={editor.mode === 'edit' ? '수정' : '추가'}
               onSubmit={save}
-              onCancel={() => {
-                setEditor(null);
-              }}
+              onCancel={cancelEditor}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
-        open={deleting !== null}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeleting(null);
-        }}
-      >
+      <AlertDialog open={deleting !== null} onOpenChange={changeDelete}>
         <AlertDialogContent className={dialogClass}>
           <AlertDialogHeader>
             <AlertDialogTitle>일정을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/60">
-              &ldquo;{deleting?.record.title}&rdquo; 일정이 캘린더에서 삭제됩니다.
+              &ldquo;{deleting?.record.title}&rdquo; 일정이 캘린더에서
+              삭제됩니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteError && (
@@ -252,11 +262,7 @@ export function CalendarAdminProvider({ children }: { children: ReactNode }) {
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={isDeleting}
-              onClick={(e) => {
-                // 삭제가 끝날 때까지 닫지 않는다
-                e.preventDefault();
-                void confirmDelete();
-              }}
+              onClick={deleteEvent}
               className="rounded-md bg-red-500 text-white hover:bg-red-600"
             >
               {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -291,7 +297,7 @@ function UnlockDialog({
     }
   }, [open, initialError]);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const key = value.trim();
     if (!key) return;
@@ -307,6 +313,14 @@ function UnlockDialog({
     }
   };
 
+  function submitKey(e: React.SubmitEvent<HTMLFormElement>) {
+    void handleSubmit(e);
+  }
+
+  function changeKey(e: React.ChangeEvent<HTMLInputElement>) {
+    setValue(e.target.value);
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={dialogClass}>
@@ -316,17 +330,16 @@ function UnlockDialog({
             일정을 추가·수정·삭제하려면 관리자 키를 입력하세요.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={submitKey} className="space-y-4">
           <div className="relative">
             <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
             <input
               type="password"
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={changeKey}
               placeholder="관리자 키"
               aria-label="관리자 키"
               autoComplete="off"
-              autoFocus
               className={cn(
                 'w-full rounded-md py-2.5 pl-10 pr-4 text-sm',
                 'border border-white/10 bg-white/5 text-white placeholder:text-gray-600',

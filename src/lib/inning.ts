@@ -10,7 +10,7 @@ export function formatInning(decimalInnings: number): string {
   const whole = Math.floor(decimalInnings);
   const fracDec = decimalInnings - whole;
   const thirds = Math.round(fracDec * 3);
-  if (thirds === 0) return `${whole}.0`;
-  if (thirds === 3) return `${whole + 1}.0`;
-  return `${whole}.${thirds}`;
+  if (thirds === 0) return `${String(whole)}.0`;
+  if (thirds === 3) return `${String(whole + 1)}.0`;
+  return `${String(whole)}.${String(thirds)}`;
 }

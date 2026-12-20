@@ -15,7 +15,7 @@ export async function CalendarMonth({
     <main className="page-container pt-8 pb-12 md:pt-12 text-white">
       <PageHeader title="구단 캘린더" />
       <CalendarView
-        key={`${year}-${month}`}
+        key={`${String(year)}-${String(month)}`}
         year={year}
         month={month}
         items={items}

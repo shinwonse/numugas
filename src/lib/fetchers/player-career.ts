@@ -50,15 +50,12 @@ const PITCHER_SUM_FIELDS = [
 ];
 
 function aggregateBatterBySeason(rows: any[]) {
-  const grouped: Record<string, any[]> = {};
-  for (const row of rows) {
-    (grouped[row.season] ??= []).push(row);
-  }
-  return Object.entries(grouped)
+  const grouped = Map.groupBy(rows, (row) => String(row.season));
+  return Array.from(grouped.entries())
     .map(([season, recs]) => {
       const total: Record<string, number> = {};
       for (const f of BATTER_SUM_FIELDS) {
-        total[f] = recs.reduce(
+        total[f] = recs.reduce<number>(
           (acc, cur) => acc + (Number(cur[f]) || 0),
           0,
         );
@@ -84,20 +81,17 @@ function aggregateBatterBySeason(rows: any[]) {
 }
 
 function aggregatePitcherBySeason(rows: any[]) {
-  const grouped: Record<string, any[]> = {};
-  for (const row of rows) {
-    (grouped[row.season] ??= []).push(row);
-  }
-  return Object.entries(grouped)
+  const grouped = Map.groupBy(rows, (row) => String(row.season));
+  return Array.from(grouped.entries())
     .map(([season, recs]) => {
       const total: Record<string, number> = {};
       for (const f of PITCHER_SUM_FIELDS) {
-        total[f] = recs.reduce(
+        total[f] = recs.reduce<number>(
           (acc, cur) => acc + (Number(cur[f]) || 0),
           0,
         );
       }
-      const innings = recs.reduce(
+      const innings = recs.reduce<number>(
         (acc, cur) => acc + parseInning(cur.innings),
         0,
       );
@@ -138,14 +132,14 @@ export const fetchBatterCareerByNumber = unstable_cache(
       .order('season', { ascending: true });
 
     if (error) throw new Error(`batter career #${number}: ${error.message}`);
-    if (!data || data.length === 0) {
+    if (data.length === 0) {
       return { seasonStats: [], careerStats: null };
     }
 
     const seasonStats = aggregateBatterBySeason(data);
     const total: Record<string, number> = {};
     for (const f of BATTER_SUM_FIELDS) {
-      total[f] = data.reduce((acc, cur) => acc + (Number(cur[f]) || 0), 0);
+      total[f] = data.reduce<number>((acc, cur) => acc + (Number(cur[f]) || 0), 0);
     }
     const avg = total.atbats ? total.hits / total.atbats : 0;
     const obpDen =
@@ -180,16 +174,16 @@ export const fetchPitcherCareerByNumber = unstable_cache(
       .order('season', { ascending: true });
 
     if (error) throw new Error(`pitcher career #${number}: ${error.message}`);
-    if (!data || data.length === 0) {
+    if (data.length === 0) {
       return { seasonStats: [], careerStats: null };
     }
 
     const seasonStats = aggregatePitcherBySeason(data);
     const total: Record<string, number> = {};
     for (const f of PITCHER_SUM_FIELDS) {
-      total[f] = data.reduce((acc, cur) => acc + (Number(cur[f]) || 0), 0);
+      total[f] = data.reduce<number>((acc, cur) => acc + (Number(cur[f]) || 0), 0);
     }
-    const totalInnings = data.reduce(
+    const totalInnings = data.reduce<number>(
       (acc, cur) => acc + parseInning(cur.innings),
       0,
     );

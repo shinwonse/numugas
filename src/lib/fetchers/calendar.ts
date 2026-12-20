@@ -25,7 +25,7 @@ function gameToItem(game: GameRow): CalendarItem {
   const { opponent, score, result } = getGameOutcome(game);
   return {
     kind: 'game',
-    id: `game-${game.id}`,
+    id: `game-${String(game.id)}`,
     startsAt: game.game_at,
     title: `vs ${opponent}`,
     category: game.category,

@@ -25,6 +25,16 @@ import { fetchLatestYouTubeVideo } from '@/lib/fetchers/youtube';
 import { getCurrentSeason } from '@/lib/seasons';
 import { Suspense } from 'react';
 
+function formatRecord(teamTotalStats: Awaited<ReturnType<typeof fetchTeamTotalStats>>) {
+  return {
+    win: teamTotalStats.win,
+    lose: teamTotalStats.lose,
+    draw: teamTotalStats.draw,
+    // 야구식 승률 표기 (".583")
+    win_rate: teamTotalStats.win_rate.toFixed(3).replace(/^0/, ''),
+  };
+}
+
 // On-demand revalidation only — triggered from /admin page
 export const revalidate = false;
 
@@ -37,13 +47,7 @@ async function StatsSectionData() {
 
   return (
     <StatsSection
-      teamTotalStats={{
-        win: teamTotalStats.win,
-        lose: teamTotalStats.lose,
-        draw: teamTotalStats.draw,
-        // 야구식 승률 표기 (".583")
-        win_rate: teamTotalStats.win_rate.toFixed(3).replace(/^0/, ''),
-      }}
+      teamTotalStats={formatRecord(teamTotalStats)}
       teamCareerStats={teamCareerStats}
       longestWinStreak={teamGameRecords.longestWinStreak}
       runsFor={teamGameRecords.runsFor}
