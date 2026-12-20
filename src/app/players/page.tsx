@@ -1,6 +1,6 @@
 import { MeshGradientBackground } from '@/components/mesh-gradient-background';
 import { getCachedPlayersData } from '@/lib/fetchers/players';
-import { getRosterImages } from '@/lib/roster-images';
+import { rosterImages } from '@/lib/roster-images';
 import type { Metadata } from 'next/types';
 import type { Player } from './components/player-card';
 import PlayerPositionSection from './components/player-position-section';
@@ -19,13 +19,10 @@ export default async function PlayersPage() {
   let error: string | null = null;
 
   try {
-    const [roster, images] = await Promise.all([
-      getCachedPlayersData(),
-      getRosterImages(),
-    ]);
+    const roster = await getCachedPlayersData();
     players = roster.map((p) => ({
       ...p,
-      photo: images[p.photo_url]?.card ?? p.photo_url,
+      photo: rosterImages[p.photo_url]?.card ?? p.photo_url,
       stats: {},
     }));
   } catch (e) {

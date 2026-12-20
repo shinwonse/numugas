@@ -3,7 +3,7 @@ import {
   fetchPitcherCareerByNumber,
 } from '@/lib/fetchers/player-career';
 import { supabase } from '@/lib/supabase';
-import { getRosterImages } from '@/lib/roster-images';
+import { rosterImages, rosterPhotoKey } from '@/lib/roster-images';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next/types';
 import { unstable_cache } from 'next/cache';
@@ -65,7 +65,7 @@ const getCachedPlayerData = unstable_cache(
     }
     return { data, error };
   },
-  ['player-data'], // 캐시 키
+  ['player-data', rosterPhotoKey], // 캐시 키
   {
     revalidate: 300, // 5분마다 재검증
     tags: ['players'], // 태그로 무효화 가능
@@ -81,7 +81,7 @@ export default async function PlayerDetailPage({
 
   // 선수 메타데이터 + 타자/투수 기록을 모두 서버에서 fetch
   // 기록 조회 실패는 캐시되지 않게 fetcher가 throw한다. 여기서 빈 기록으로 흡수.
-  const [{ data, error }, batterCareer, pitcherCareer, images] =
+  const [{ data, error }, batterCareer, pitcherCareer] =
     await Promise.all([
       getCachedPlayerData(number).catch((e: unknown) => {
         console.error(`[players] 선수 조회 실패 #${number}`, e);
@@ -95,7 +95,6 @@ export default async function PlayerDetailPage({
         console.error(`[players] 투수 기록 조회 실패 #${number}`, e);
         return EMPTY_CAREER;
       }),
-      getRosterImages(),
     ]);
 
   // 조회 실패는 getCachedPlayerData가 던지므로, 여기는 없는 등번호
@@ -106,7 +105,7 @@ export default async function PlayerDetailPage({
   return (
     <PlayerDetailContent
       player={player}
-      portrait={images[player.photo]?.portrait}
+      portrait={rosterImages[player.photo]?.portrait}
       batterCareer={batterCareer}
       pitcherCareer={pitcherCareer}
     />

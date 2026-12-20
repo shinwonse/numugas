@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { indexRoster } from '@/lib/player-directory';
+import { rosterPhotoKey } from '@/lib/roster-images';
 import { supabase } from '@/lib/supabase';
 import { unstable_cache } from 'next/cache';
 
@@ -16,7 +17,7 @@ export const getCachedPlayersData = cache(
       if (error) throw new Error(error.message);
       return data;
     },
-    ['players-list'], // 캐시 키
+    ['players-list', rosterPhotoKey], // 캐시 키
     {
       revalidate: false, // on-demand revalidation only
       tags: ['players'],

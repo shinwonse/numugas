@@ -1,14 +1,19 @@
 import { getCachedPlayersData } from '@/lib/fetchers/players';
-import { galleryPhotos } from '@/lib/photo-order';
+import { galleryFraming, galleryPhotos } from '@/lib/photo-order';
 import { ArrowRight } from 'lucide-react';
-import { getRosterImages } from '@/lib/roster-images';
+import { rosterImages } from '@/lib/roster-images';
 import Link from 'next/link';
 import { PlayerGallery } from './player-gallery';
 
-// object-cover는 가로 사진을 영역의 높이에 맞춰 확대한다.
-// .club-shot은 모바일에서 히어로 높이의 84%, 데스크톱에서는 폭 66%에 1.18배 확대된다.
-function gallerySizes(ratio: number) {
-  const desktop = '(min-width: 768px) min(78vw, 1416px)';
+const desktopWidths = {
+  wide: 'min(66vw, 1200px)',
+  medium: 'min(54vw, 860px)',
+  close: 'min(43vw, 670px)',
+};
+
+// 세로로 긴 모바일 영역을 채우는 가로 사진은 실제로 보이는 폭보다 큰 이미지가 필요하다.
+function gallerySizes(number: number, ratio: number) {
+  const desktop = '(min-width: 768px) ' + desktopWidths[galleryFraming(number)];
   if (ratio <= 0.75) return desktop + ', 100vw';
   const width = (height: number) => Math.ceil(height * ratio);
   const mobile = `max(100vw, clamp(${String(width(395))}px, ${String(width(54))}svh, ${String(width(513))}px))`;
@@ -16,15 +21,15 @@ function gallerySizes(ratio: number) {
 }
 
 export async function HeroSection() {
-  const [players, variants] = await Promise.all([
-    getCachedPlayersData().catch(() => []),
-    getRosterImages(),
-  ]);
+  const players = await getCachedPlayersData().catch(() => []);
   const photos = galleryPhotos(players).map((photo) => {
-    const gallery = variants[photo.src]?.gallery;
+    const gallery = rosterImages[photo.src]?.gallery;
     if (!gallery) return photo;
     const { src, srcSet, ratio } = gallery;
-    return { ...photo, gallery: { src, srcSet, sizes: gallerySizes(ratio) } };
+    return {
+      ...photo,
+      gallery: { src, srcSet, sizes: gallerySizes(photo.number, ratio) },
+    };
   });
 
   return (

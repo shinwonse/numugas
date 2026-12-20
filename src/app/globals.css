@@ -657,10 +657,6 @@ html {
     inset: 0 max(0px, 50% - 930px) 0 auto;
     width: min(66%, 1200px);
   }
-  .club-shot img {
-    scale: 1.18;
-    transform-origin: 54% 15%;
-  }
   .club-photo::after {
     background:
       linear-gradient(90deg, #0a0a0c, #0a0a0cb5 24%, transparent 50%),
@@ -673,17 +669,24 @@ html {
     font-size: min(12.4vw, 174px);
     margin-left: -0.015em;
   }
-  /* 왼쪽에 얼굴이 있는 사진은 팀 이름과 겹치지 않게 오른쪽으로 옮긴다. */
-  .club-photo:has(
-      img:is(
-          [data-number='2'],
-          [data-number='8'],
-          [data-number='61'],
-          [data-number='95']
-        )
-    ) {
+  /* 가까이 찍은 선수는 사진 폭을 줄여 더 넓은 구도를 보여준다. */
+  .club-photo:has(.club-medium),
+  .club-photo:has(.club-close) {
     left: auto;
-    width: min(54vw, 960px);
+    width: min(54vw, 860px);
+  }
+  .club-photo:has(.club-close) {
+    width: min(43vw, 670px);
+    right: min(3vw, 48px);
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 84%, transparent);
+  }
+  .club-photo:has(.club-medium)::after {
+    background:
+      linear-gradient(90deg, #0a0a0c, transparent 36%),
+      linear-gradient(0deg, #0a0a0cd9, transparent 33%);
+  }
+  .club-photo:has(.club-close)::after {
+    background: linear-gradient(0deg, #0a0a0ce0, transparent 32%);
   }
 }
 /* 선수 사진 위에 헤더가 남긴 여백이 생기지 않도록 함께 펼친다. */

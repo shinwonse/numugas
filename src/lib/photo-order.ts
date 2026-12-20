@@ -1,5 +1,12 @@
 type RosterPhoto = { number: number; name: string; photo_url: string | null };
 
+// 같은 구도를 첫 사진, 다음 사진 미리 읽기와 실제 슬라이드에 사용한다.
+export function galleryFraming(number: number) {
+  if ([2, 5, 7, 21, 26, 52, 61, 77].includes(number)) return 'close';
+  if ([3, 8, 18, 41, 47, 51, 95].includes(number)) return 'medium';
+  return 'wide';
+}
+
 export function galleryPhotos(players: readonly RosterPhoto[]) {
   return players.flatMap(({ number, name, photo_url }) => {
     const src = photo_url?.trim();

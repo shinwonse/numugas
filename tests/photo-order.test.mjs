@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { createJiti } from 'jiti';
 
-const { galleryPhotos, shufflePhotos } = await createJiti(
+const { galleryFraming, galleryPhotos, shufflePhotos } = await createJiti(
   import.meta.url,
 ).import('../src/lib/photo-order.ts');
 
@@ -39,4 +39,11 @@ test('사진이 두 장 이하면 가능한 순서로만 재생한다', () => {
   assert.deepEqual(shufflePhotos([0], 0), [0]);
   assert.deepEqual(shufflePhotos([0, 1], 0), [1, 0]);
   assert.deepEqual(shufflePhotos([0, 1], 1), [0, 1]);
+});
+
+test('홈 사진의 PC 구도는 근접 사진만 좁히고 새로운 선수는 기본 폭을 쓴다', () => {
+  assert.equal(galleryFraming(2), 'close');
+  assert.equal(galleryFraming(8), 'medium');
+  assert.equal(galleryFraming(29), 'wide');
+  assert.equal(galleryFraming(999), 'wide');
 });

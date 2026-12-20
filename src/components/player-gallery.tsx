@@ -1,7 +1,7 @@
 'use client';
 
 import { useIntersectionObserver } from '@/hooks/use-intersection-observer';
-import { shufflePhotos } from '@/lib/photo-order';
+import { galleryFraming, shufflePhotos } from '@/lib/photo-order';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
@@ -23,7 +23,7 @@ type Photo = {
 };
 type Frame = { id: number; photo: Photo };
 const SLIDE_MS = 3000;
-const SIZES = '(min-width: 768px) min(78vw, 1416px), 100vw';
+const SIZES = '(min-width: 768px) min(66vw, 1200px), 100vw';
 
 // 정적 HTML을 읽을 때 첫 장을 뽑아 React 실행 전부터 요청한다.
 // 데이터는 React가 이스케이프한 속성으로만 전달한다.
@@ -59,21 +59,26 @@ const focus: Partial<Record<number, string>> = {
   18: 'object-[50%_80%] md:object-[50%_48%]',
   21: 'object-[50%_8%]',
   25: 'object-[46%_center] md:object-[50%_12%]',
-  29: 'object-[50%_90%] md:object-[50%_56%]',
+  29: 'object-[50%_34%] md:object-[50%_21%]',
   32: 'object-[50%_56%] md:object-[50%_42%]',
   41: 'object-[50%_95%] md:object-[50%_68%]',
   47: 'object-[50%_52%] md:object-[50%_30%]',
   50: 'object-[50%_45%] md:object-[50%_54%]',
-  51: 'object-[50%_55%] md:object-[50%_32%]',
+  51: 'object-[50%_55%] md:object-[50%_26%]',
   52: 'object-[50%_8%]',
   54: 'object-[50%_70%] md:object-[50%_37%]',
-  61: 'object-[50%_5%]',
+  61: 'object-[50%_5%] md:object-top',
   95: 'object-[50%_45%] md:object-[50%_21%]',
   96: 'object-[50%_12%]',
 };
 
 function photoClass(number: number) {
-  return 'object-cover ' + (focus[number] ?? 'object-[50%_22%]');
+  return (
+    'object-cover club-' +
+    galleryFraming(number) +
+    ' ' +
+    (focus[number] ?? 'object-[50%_22%]')
+  );
 }
 
 export function PlayerGallery({ photos }: { photos: Photo[] }) {
