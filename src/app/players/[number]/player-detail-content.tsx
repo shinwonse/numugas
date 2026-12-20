@@ -26,11 +26,11 @@ const chartLoading = () => (
   <div className="h-64 animate-pulse rounded-md bg-white/[0.03]" />
 );
 const BatterStatsChart = dynamic(
-  () => import('./player-stats-chart').then((m) => m.BatterStatsChart),
+  async () => import('./player-stats-chart').then((m) => m.BatterStatsChart),
   { ssr: false, loading: chartLoading },
 );
 const PitcherStatsChart = dynamic(
-  () => import('./player-stats-chart').then((m) => m.PitcherStatsChart),
+  async () => import('./player-stats-chart').then((m) => m.PitcherStatsChart),
   { ssr: false, loading: chartLoading },
 );
 

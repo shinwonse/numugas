@@ -11,8 +11,11 @@ export const metadata: Metadata = {
     '담장NUMUGAS 야구팀 선수 명단입니다. 투수, 포수, 내야수, 외야수 포지션별 선수 정보를 확인하세요.',
 };
 
+const positions = ['전체', '투수', '포수', '내/외야수'];
+const emptyRoster: Player[] = [];
+
 export default async function PlayersPage() {
-  let players: Player[] = [];
+  let players = emptyRoster;
   let error: string | null = null;
 
   try {
@@ -28,8 +31,6 @@ export default async function PlayersPage() {
   } catch (e) {
     error = e instanceof Error ? e.message : '선수 명단을 불러오지 못했습니다.';
   }
-
-  const positions = ['전체', '투수', '포수', '내/외야수'];
 
   return (
     <main className="relative min-h-screen text-white overflow-hidden">

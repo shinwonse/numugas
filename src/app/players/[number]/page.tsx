@@ -32,9 +32,13 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${data.name} (No.${data.number}) - ${data.position}`,
+    title: `${data.name} (No.${String(data.number)}) - ${data.position}`,
     description: `담장NUMUGAS ${data.position} ${data.name} 선수의 상세 정보와 기록을 확인하세요.`,
   };
+}
+
+interface PlayerRow extends Pick<Player, 'id' | 'name' | 'position' | 'number'> {
+  photo_url: string | null;
 }
 
 interface Player {
@@ -53,7 +57,7 @@ const getCachedPlayerData = unstable_cache(
       .from('players')
       .select('id, name, number, position, photo_url')
       .eq('number', number)
-      .single();
+      .single<PlayerRow>();
 
     // PGRST116 = 결과 없음. 그 외 에러는 캐시하지 않도록 throw.
     if (error && error.code !== 'PGRST116') {
@@ -97,14 +101,7 @@ export default async function PlayerDetailPage({
   // 조회 실패는 getCachedPlayerData가 던지므로, 여기는 없는 등번호
   if (error || !data) notFound();
 
-  const player: Player = {
-    id: data.id,
-    name: data.name,
-    position: data.position,
-    number: data.number,
-    photo: data.photo_url ?? '/logo.webp',
-    stats: {},
-  };
+  const player = toPlayer(data);
 
   return (
     <PlayerDetailContent
@@ -114,4 +111,15 @@ export default async function PlayerDetailPage({
       pitcherCareer={pitcherCareer}
     />
   );
+}
+
+function toPlayer(data: PlayerRow): Player {
+  return {
+    id: data.id,
+    name: data.name,
+    position: data.position,
+    number: data.number,
+    photo: data.photo_url ?? '/logo.webp',
+    stats: {},
+  };
 }

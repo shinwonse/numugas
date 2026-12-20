@@ -35,6 +35,9 @@ import { StatsTableRowsSkeleton } from './stats-skeleton';
 import { useStatsNavigation } from './use-stats-navigation';
 
 const SEASONS = getStatsSeasons();
+const rowStyles = Array.from({ length: 9 }, (_, i) => ({
+  animation: `row-in 0.22s ease-out ${String(i * 0.016)}s backwards`,
+}));
 
 const selectTriggerClass = cn(
   'flex-1 sm:flex-none sm:w-36 h-11 text-sm',
@@ -65,10 +68,14 @@ export function StatsTable({
     highlight,
     format,
   } = STATS_TABLES[type];
-  const [expanded, setExpanded] = useState(false);
-  const columns = expanded
-    ? allColumns
-    : summary.flatMap((key) => allColumns.filter((c) => c.value === key));
+  const [expanded, setExpanded] = useState(true);
+  // 요약과 전체 보기의 첫 열 순서를 맞춰, 펼친 상태에서도 주요 기록을 먼저 보여 준다.
+  const columns = useMemo(() => {
+    const first = summary.flatMap((key) => allColumns.filter((c) => c.value === key));
+    return expanded
+      ? [...first, ...allColumns.filter((c) => !summary.includes(c.value))]
+      : first;
+  }, [allColumns, expanded, summary]);
   const availableLeagues: League[] =
     season === CAREER_SEASON ? [...LEAGUES] : getLeaguesForSeason(season);
   const {
@@ -89,13 +96,14 @@ export function StatsTable({
   );
   const filtered = ranked.filter(({ row }) =>
     matchesPlayer(
-      String(row.name ?? ''),
+      typeof row.name === 'string' ? row.name : '',
       parseJersey(row.back_number) ?? parseJersey(row.profileNumber),
       search,
     ),
   );
 
-  const handleSort = (colValue: string) => {
+  function handleSort(event: React.MouseEvent<HTMLButtonElement>) {
+    const colValue = event.currentTarget.value;
     if (sortBy === colValue) {
       setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
@@ -106,7 +114,7 @@ export function StatsTable({
           : 'desc',
       );
     }
-  };
+  }
 
   const toggleColumns = useCallback(() => {
     if (expanded && !summary.includes(sortBy)) {
@@ -185,7 +193,10 @@ export function StatsTable({
         <Table
           id="record-table"
           aria-label={type === 'batter' ? '타자 기록' : '투수 기록'}
-          className="w-full tabular-nums"
+          className={cn(
+            'w-full tabular-nums',
+            expanded && 'min-w-max cursor-grab select-none active:cursor-grabbing',
+          )}
         >
           <TableHeader>
             <TableRow className="border-b border-white/10 bg-[#19191d] hover:bg-[#19191d]">
@@ -204,15 +215,15 @@ export function StatsTable({
                     className={cn(
                       'h-11 p-0 transition-colors duration-300',
                       idx !== 0 && 'relative',
+                      expanded && idx !== 0 && 'min-w-16',
                       active && 'bg-red-500/[0.08]',
                       idx === 0 && 'sticky left-0 z-10 bg-[#0a0a0f]',
                     )}
                   >
                     <button
                       type="button"
-                      onClick={() => {
-                        handleSort(col.value);
-                      }}
+                      value={col.value}
+                      onClick={handleSort}
                       className={cn(
                         'flex h-full w-full cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap px-1 sm:px-3',
                         'text-[11px] sm:text-xs font-semibold',
@@ -230,11 +241,7 @@ export function StatsTable({
                       {active && (
                         <span
                           aria-hidden
-                          className="absolute inset-x-2 bottom-0 h-0.5 bg-red-500"
-                          style={{
-                            animation:
-                              'scale-in-x 0.4s cubic-bezier(0.16, 1, 0.3, 1) both',
-                          }}
+                          className="absolute inset-x-2 bottom-0 h-0.5 bg-red-500 motion-safe:animate-[scale-in-x_.4s_cubic-bezier(.16,1,.3,1)_both]"
                         />
                       )}
                       {active &&
@@ -257,9 +264,11 @@ export function StatsTable({
               <TableRow className="hover:bg-transparent">
                 <TableCell
                   colSpan={columns.length}
-                  className="text-center py-12 text-white/50 text-sm"
+                  className="p-0 text-sm text-zinc-400"
                 >
-                  {search ? '검색 결과가 없습니다.' : '기록이 없습니다.'}
+                  <span className="sticky left-0 block w-fit px-5 py-12">
+                    {search ? '검색 결과가 없습니다.' : '기록이 없습니다.'}
+                  </span>
                 </TableCell>
               </TableRow>
             ) : (
@@ -272,11 +281,11 @@ export function StatsTable({
                     'hover:bg-red-500/[0.05]',
                     i % 2 === 0 ? 'bg-transparent' : 'bg-white/[0.015]',
                   )}
-                  style={{
-                    animation: search.trim()
+                  style={
+                    search.trim()
                       ? undefined
-                      : `row-in 0.22s ease-out ${String(Math.min(i, 8) * 0.016)}s backwards`,
-                  }}
+                      : rowStyles[Math.min(i, rowStyles.length - 1)]
+                  }
                 >
                   {columns.map((col, idx) => {
                     const isName = col.value === 'name';
@@ -318,6 +327,7 @@ export function StatsTable({
                             </span>
                             {typeof row.profileNumber === 'number' ? (
                               <Link
+                                draggable={false}
                                 prefetch={false}
                                 href={
                                   '/players/' +

@@ -86,10 +86,6 @@ export const metadata: Metadata = {
   },
 };
 
-const stagewiseConfig = {
-  plugins: [],
-};
-
 const baseUrl =
   process.env.NEXT_PUBLIC_SITE_URL || 'https://numugas.com';
 
@@ -146,6 +142,44 @@ const jsonLd = {
   ],
 };
 
+const structuredData = { __html: JSON.stringify(jsonLd) };
+
+// 설치 가능 이벤트는 페이지가 뜨자마자 한 번만 온다. 홈의 설치 안내가 나중에 마운트돼도
+// 쓸 수 있도록 미리 받아 둔다 (브라우저 기본 설치 배너 대신 우리 안내를 띄운다).
+const installPrompt = {
+  __html: `
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      window.__installPrompt = event;
+      window.dispatchEvent(new Event('installpromptready'));
+    });
+  `,
+};
+
+// 서비스 워커는 /_next/static/ 파일을 캐시 우선으로 내준다. 개발 서버는 파일명이 그대로인 채
+// 내용이 바뀌어서 옛 JS가 실행되고 하이드레이션이 깨지므로, 개발 중에는 등록을 해제하고 캐시를 비운다.
+const serviceWorker = {
+  __html:
+    process.env.NODE_ENV === 'production'
+      ? `
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js');
+      });
+    }
+  `
+      : `
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => registration.unregister());
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
+    }
+  `,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -154,7 +188,7 @@ export default function RootLayout({
   return (
     <html className={clubText.variable} lang="ko" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#09090b" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {/* iOS Splash Screens */}
         <link rel="apple-touch-startup-image" href="/splash/splash-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)" />
@@ -169,52 +203,9 @@ export default function RootLayout({
         <link rel="apple-touch-startup-image" href="/splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" />
         <link rel="apple-touch-startup-image" href="/splash/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)" />
         <link rel="apple-touch-startup-image" href="/splash/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-        {/*
-          서비스 워커는 /_next/static/ 파일을 캐시 우선으로 내준다. 개발 서버는 파일명이 그대로인 채
-          내용이 바뀌어서 옛 JS가 실행되고 하이드레이션이 깨지므로, 개발 중에는 등록을 해제하고 캐시를 비운다.
-        */}
-        {/*
-          설치 가능 이벤트는 페이지가 뜨자마자 한 번만 온다. 홈의 설치 안내가 나중에 마운트돼도
-          쓸 수 있도록 미리 받아 둔다 (브라우저 기본 설치 배너 대신 우리 안내를 띄운다).
-        */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.addEventListener('beforeinstallprompt', (event) => {
-                event.preventDefault();
-                window.__installPrompt = event;
-                window.dispatchEvent(new Event('installpromptready'));
-              });
-            `,
-          }}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              process.env.NODE_ENV === 'production'
-                ? `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js');
-                });
-              }
-            `
-                : `
-              if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.getRegistrations().then((registrations) => {
-                  registrations.forEach((registration) => registration.unregister());
-                });
-              }
-              if ('caches' in window) {
-                caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
-              }
-            `,
-          }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={structuredData} />
+        <script dangerouslySetInnerHTML={installPrompt} />
+        <script dangerouslySetInnerHTML={serviceWorker} />
       </head>
       <body
         className="font-sans antialiased"

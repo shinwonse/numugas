@@ -13,6 +13,10 @@ interface PlayerCard3DProps {
   index: number;
 }
 
+const entranceStyles = Array.from({ length: 13 }, (_, i) => ({
+  animationDelay: String(i * 40) + 'ms',
+}));
+
 /**
  * 유니폼 등판 느낌의 선수 카드.
  * 사진 위에 외곽선만 있는 큰 등번호를 깔고, 호버하면 번호가 붉게 차오르고 하단 선이 그어진다.
@@ -24,7 +28,7 @@ export function PlayerCard3D({ player, index }: PlayerCard3DProps) {
     // JS 없이 CSS로만 나타나게 해서, 첫 화면 사진이 하이드레이션을 기다리지 않는다
     <div
       className="animate-[row-in_0.35s_ease_both] motion-reduce:animate-none"
-      style={{ animationDelay: `${String(Math.min(index, 12) * 40)}ms` }}
+      style={entranceStyles[Math.min(index, entranceStyles.length - 1)]}
     >
       <Link
         href={`/players/${String(player.number)}`}

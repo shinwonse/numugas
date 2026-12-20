@@ -1,3 +1,4 @@
+import { TableScroll } from '@/components/table-scroll';
 import {
   formatStat,
   STATS_TABLES,
@@ -97,8 +98,8 @@ export function SeasonTable({
 }) {
   const columns = columnsFor(type);
   return (
-    <div className="overflow-x-auto" role="region" aria-label="연도별 기록">
-      <table className="w-full whitespace-nowrap text-center text-sm tabular-nums">
+    <TableScroll label="연도별 기록">
+      <table className="w-full cursor-grab select-none whitespace-nowrap text-center text-sm tabular-nums active:cursor-grabbing">
         <thead className="text-xs text-zinc-300">
           <tr>
             <th scope="col" className="sticky left-0 bg-zinc-900 px-3 py-3">
@@ -126,6 +127,6 @@ export function SeasonTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

@@ -3,6 +3,7 @@
 import {
   buildMonthGrid,
   formatMonthParam,
+  parseMonthParam,
   shiftMonth,
   toKstDateKey,
   todayKstKey,
@@ -13,7 +14,7 @@ import { cn } from '@/lib/cn';
 import type { CalendarItem } from '@/types/calendar';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarAgenda } from './calendar-agenda';
 import { useCalendarAdmin } from './calendar-admin';
 
@@ -109,9 +110,19 @@ export function CalendarView({
     thisMonth.year === shown.year &&
     thisMonth.month === shown.month;
 
-  const goTo = (target: { year: number; month: number }, dir: -1 | 1) => {
-    lastDirection = dir;
-    setPendingMonth(target);
+  const changeMonth = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const target = parseMonthParam(event.currentTarget.pathname.split('/').pop());
+      if (!target) return;
+      const ahead = target.year * 12 + target.month > shown.year * 12 + shown.month;
+      lastDirection = ahead ? 1 : -1;
+      setPendingMonth(target);
+    },
+    [shown.year, shown.month],
+  );
+  const createEvent = (event: React.MouseEvent<HTMLButtonElement>) => {
+    admin.openCreate(event.currentTarget.value);
   };
 
   return (
@@ -153,12 +164,7 @@ export function CalendarView({
             <Link
               href={`/calendar/${formatMonthParam(thisMonth.year, thisMonth.month)}`}
               scroll={false}
-              onClick={() => {
-                const ahead =
-                  thisMonth.year * 12 + thisMonth.month >
-                  shown.year * 12 + shown.month;
-                goTo(thisMonth, ahead ? 1 : -1);
-              }}
+              onClick={changeMonth}
               className="flex h-11 items-center rounded-sm border border-white/10 bg-white/5 px-2 sm:px-4 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
             >
               오늘
@@ -167,9 +173,7 @@ export function CalendarView({
           <Link
             href={`/calendar/${formatMonthParam(prev.year, prev.month)}`}
             scroll={false}
-            onClick={() => {
-              goTo(prev, -1);
-            }}
+            onClick={changeMonth}
             className={navButton}
             aria-label="이전 달"
           >
@@ -178,9 +182,7 @@ export function CalendarView({
           <Link
             href={`/calendar/${formatMonthParam(next.year, next.month)}`}
             scroll={false}
-            onClick={() => {
-              goTo(next, 1);
-            }}
+            onClick={changeMonth}
             className={navButton}
             aria-label="다음 달"
           >
@@ -226,7 +228,7 @@ export function CalendarView({
                 if (!dateKey) {
                   return (
                     <div
-                      key={`empty-${wi}-${di}`}
+                      key={`empty-${String(wi)}-${String(di)}`}
                       className="min-h-[52px] md:min-h-24 border-b border-r border-white/5 last:border-r-0"
                     />
                   );
@@ -243,9 +245,8 @@ export function CalendarView({
                     {/* 일정이 있으면 날짜 부분만 추가 버튼으로 남겨 상세 링크와 분리한다. */}
                     <button
                       type="button"
-                      onClick={() => {
-                        admin.openCreate(dateKey);
-                      }}
+                      value={dateKey}
+                      onClick={createEvent}
                       aria-label={`${String(shown.month)}월 ${String(day)}일에 일정 추가`}
                       className={cn(
                         'absolute inset-x-0 top-0 cursor-pointer transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] focus-visible:outline-none',

@@ -1,18 +1,19 @@
 import * as React from 'react';
 
+import { TableScroll } from '@/components/table-scroll';
 import { cn } from '@/lib/cn';
 
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  <TableScroll label={props['aria-label'] ?? '표'}>
     <table
       ref={ref}
       className={cn('w-full caption-bottom text-sm', className)}
       {...props}
     />
-  </div>
+  </TableScroll>
 ));
 Table.displayName = 'Table';
 

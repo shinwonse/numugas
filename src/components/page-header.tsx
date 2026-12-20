@@ -17,10 +17,7 @@ export function PageHeader({
         <p className="mb-3 flex items-center gap-3 text-sm font-semibold text-red-400 [.text-center_&]:justify-center">
           <span
             aria-hidden
-            className="h-px w-8 origin-left bg-red-500"
-            style={{
-              animation: 'scale-in-x 0.8s cubic-bezier(0.65, 0, 0.35, 1) both',
-            }}
+            className="h-px w-8 origin-left bg-red-500 motion-safe:animate-[scale-in-x_.8s_cubic-bezier(.65,0,.35,1)_both]"
           />
           {eyebrow}
         </p>
