@@ -1,5 +1,6 @@
 'use client';
 
+import { DateTimeField } from '@/components/ui/date-time-field';
 import {
   clubEventFormToPayload,
   type ClubEventFormState,
@@ -47,6 +48,18 @@ export function ClubEventForm({
     const value =
       field instanceof HTMLInputElement && field.type === 'checkbox' ? field.checked : field.value;
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function changeDate(date: string) {
+    setForm((prev) => ({ ...prev, date }));
+  }
+
+  function changeStartTime(startTime: string) {
+    setForm((prev) => ({ ...prev, startTime }));
+  }
+
+  function changeEndTime(endTime: string) {
+    setForm((prev) => ({ ...prev, endTime }));
   }
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -131,12 +144,12 @@ export function ClubEventForm({
         <label htmlFor={`${id}-date`} className={labelClass}>
           날짜
         </label>
-        <input
+        <DateTimeField
           id={`${id}-date`}
           type="date"
           value={form.date}
           name="date"
-          onChange={changeField}
+          onValueChange={changeDate}
           className={inputClass}
           required
         />
@@ -147,12 +160,12 @@ export function ClubEventForm({
           <label htmlFor={`${id}-start`} className={labelClass}>
             시작
           </label>
-          <input
+          <DateTimeField
             id={`${id}-start`}
             type="time"
             value={form.startTime}
             name="startTime"
-            onChange={changeField}
+            onValueChange={changeStartTime}
             className={inputClass}
             disabled={!isGame && form.allDay}
           />
@@ -161,12 +174,12 @@ export function ClubEventForm({
           <label htmlFor={`${id}-end`} className={labelClass}>
             종료 (선택)
           </label>
-          <input
+          <DateTimeField
             id={`${id}-end`}
             type="time"
             value={form.endTime}
             name="endTime"
-            onChange={changeField}
+            onValueChange={changeEndTime}
             className={inputClass}
             disabled={!isGame && form.allDay}
           />

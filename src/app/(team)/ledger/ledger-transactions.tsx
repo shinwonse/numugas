@@ -1,5 +1,6 @@
 'use client';
 
+import { DateTimeField } from '@/components/ui/date-time-field';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -285,10 +286,6 @@ function EntryDialog({
     void submit(e);
   }
 
-  function changeDate(e: React.ChangeEvent<HTMLInputElement>) {
-    setDate(e.target.value);
-  }
-
   function changeAmount(e: React.ChangeEvent<HTMLInputElement>) {
     setAmount(e.target.value);
   }
@@ -356,16 +353,17 @@ function EntryDialog({
               })}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-gray-400">날짜</span>
-                <input
+              <div>
+                <label htmlFor="entry-date" className="mb-1.5 block text-xs font-medium text-gray-400">날짜</label>
+                <DateTimeField
+                  id="entry-date"
                   type="date"
                   value={date}
-                  onChange={changeDate}
+                  onValueChange={setDate}
                   className={inputClass}
                   required
                 />
-              </label>
+              </div>
               <label className="block">
                 <span className="mb-1.5 block text-xs font-medium text-gray-400">금액 (원)</span>
                 <input

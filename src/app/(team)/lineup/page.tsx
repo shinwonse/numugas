@@ -1,5 +1,6 @@
 'use client';
 
+import { DateTimeField } from '@/components/ui/date-time-field';
 import { MeshGradientBackground } from '@/components/mesh-gradient-background';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -355,10 +356,6 @@ export default function LineupPage() {
     });
   }
 
-  function changeDate(e: React.ChangeEvent<HTMLInputElement>) {
-    setDate(e.target.value);
-  }
-
   function changeLocation(e: React.ChangeEvent<HTMLInputElement>) {
     setLocation(e.target.value);
   }
@@ -560,14 +557,13 @@ export default function LineupPage() {
               <div className="space-y-4 mb-6 pb-6 border-b border-white/[0.06]">
                 <div>
                   <Label htmlFor="date" className="mb-2 block text-sm text-gray-400">
-                    날짜
+                    날짜 및 시간
                   </Label>
-                  <Input
+                  <DateTimeField
                     id="date"
                     type="datetime-local"
                     value={date}
-                    onChange={changeDate}
-                    placeholder="YYYY/MM/DD HH:MM"
+                    onValueChange={setDate}
                     className={glassInput}
                   />
                 </div>
