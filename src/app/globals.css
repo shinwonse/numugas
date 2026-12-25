@@ -370,21 +370,6 @@ html {
   scale: 0.9;
   transform-origin: left center;
 }
-.club-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  transform: skewX(-9deg);
-  white-space: nowrap;
-  font-weight: 900;
-  font-size: 19px;
-  letter-spacing: -0.06em;
-  line-height: 1;
-}
-.club-wordmark .font-score {
-  font-size: 21px;
-  letter-spacing: 0.005em;
-}
 .club-social a {
   position: relative;
   transition:
@@ -446,7 +431,17 @@ html {
 .club-marker.is-dragging::before {
   width: 36px;
 }
+/* 설치형 앱에서는 상태 표시줄과 헤더를 같은 검정으로 연결한다. */
+@media (display-mode: standalone) {
+  html {
+    --page-surface: #000;
+  }
+}
 @media (max-width: 767px) {
+  /* 헤더가 화면 밖으로 올라가도 상단에 그림자가 남지 않게 한다. */
+  .club-header:not([data-mode='top'])::before {
+    box-shadow: inset 0 0 0 1px #ffffff24;
+  }
   .club-header::after {
     content: '';
     position: fixed;
@@ -623,12 +618,6 @@ html {
   .club-header:not([data-mode='top'])::before {
     inset: calc(env(safe-area-inset-top) + 6px) max(16px, 50% - 640px) 6px;
     border-radius: 18px;
-  }
-  .club-wordmark {
-    font-size: clamp(18px, 2.2vw, 21px);
-  }
-  .club-wordmark .font-score {
-    font-size: clamp(20px, 2.5vw, 24px);
   }
   .club-header .club-social {
     justify-self: end;

@@ -204,7 +204,7 @@ export function FloatingNav() {
   return (
     <header className="club-header" data-mode={mode}>
       <div className="club-header-row page-container">
-        <ClubBrand variant="plain" />
+        <ClubBrand />
         <nav aria-label="주 메뉴" className="club-nav">
           <div
             className="club-nav-items"

@@ -17,7 +17,7 @@ const clubText = localFont({
   adjustFontFallback: false,
 });
 
-// iOS 홈 화면 앱(black-translucent)에서 safe-area-inset 값을 쓰기 위해 cover로 설정
+// 화면 가장자리와 하단 홈 인디케이터의 안전 영역을 반영한다.
 export const viewport: Viewport = {
   viewportFit: 'cover',
 };
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   description: '나는 내가 생각한 것보다 훨씬 강하다',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'black',
     title: '담장NUMUGAS',
   },
   other: {

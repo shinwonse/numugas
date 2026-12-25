@@ -2,11 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import clubMark from './club-mark.webp';
 
-export function ClubBrand({
-  variant = 'default',
-}: {
-  variant?: 'default' | 'plain';
-}) {
+export function ClubBrand() {
   return (
     <Link
       href="/"
@@ -23,16 +19,9 @@ export function ClubBrand({
         height={64}
         className="-ml-2 size-14 md:size-16"
       />
-      {variant === 'plain' ? (
-        <span className="whitespace-nowrap text-[17px] font-bold leading-none tracking-tight md:text-lg lg:text-xl">
-          담장NUMUGAS
-        </span>
-      ) : (
-        <span className="club-wordmark">
-          <span>담장</span>
-          <span className="font-score">NUMUGAS</span>
-        </span>
-      )}
+      <span className="whitespace-nowrap text-[17px] font-bold leading-none tracking-tight md:text-lg lg:text-xl">
+        담장NUMUGAS
+      </span>
     </Link>
   );
 }
