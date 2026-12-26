@@ -352,7 +352,7 @@ function EntryDialog({
                 );
               })}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="entry-date" className="mb-1.5 block text-xs font-medium text-gray-400">날짜</label>
                 <DateTimeField

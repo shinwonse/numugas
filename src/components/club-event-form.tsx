@@ -8,7 +8,7 @@ import {
 } from '@/lib/club-events-client';
 import { cn } from '@/lib/cn';
 import { CLUB_EVENT_TYPE_LABELS, CLUB_EVENT_TYPES } from '@/types/calendar';
-import { Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { useId, useState } from 'react';
 
 const inputClass = cn(
@@ -124,19 +124,26 @@ export function ClubEventForm({
           <label htmlFor={`${id}-type`} className={labelClass}>
             종류
           </label>
-          <select
-            id={`${id}-type`}
-            value={form.type}
-            name="type"
-            onChange={changeField}
-            className={cn(inputClass, 'w-auto cursor-pointer')}
-          >
-            {CLUB_EVENT_TYPES.map((type) => (
-              <option key={type} value={type} className="bg-black">
-                {CLUB_EVENT_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id={`${id}-type`}
+              value={form.type}
+              name="type"
+              onChange={changeField}
+              className={cn(inputClass, 'w-auto cursor-pointer appearance-none pr-9')}
+            >
+              {CLUB_EVENT_TYPES.map((type) => (
+                <option key={type} value={type} className="bg-black">
+                  {CLUB_EVENT_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden
+              size={14}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400"
+            />
+          </div>
         </div>
       </div>
 

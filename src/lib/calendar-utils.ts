@@ -7,6 +7,13 @@ export type GameResult = '승' | '패' | '무';
 /** 일요일부터 시작하는 요일 라벨 */
 export const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 
+/** 숫자 키패드로 입력한 930, 1930과 시:분을 24시간제 HH:mm으로 맞춘다. */
+export function normalizeTime(value: string): string {
+  const match = /^(\d{1,2}):?([0-5]\d)$/.exec(value);
+  if (!match || Number(match[1]) > 23) return '';
+  return match[1].padStart(2, '0') + ':' + match[2];
+}
+
 /**
  * gameone 일정 날짜 문자열("11월21일(토) 09:00")을 KST 기준 ISO 문자열로 변환.
  * 날짜에 연도가 없어서 시즌 연도를 붙인다. 겨울 리그처럼 시즌 목록에 다음 해 초

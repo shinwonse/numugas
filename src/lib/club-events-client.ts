@@ -1,4 +1,4 @@
-import { toKstDateKey, toKstTime } from '@/lib/calendar-utils';
+import { normalizeTime, toKstDateKey, toKstTime } from '@/lib/calendar-utils';
 import type { ClubEvent, ClubEventType } from '@/types/calendar';
 
 /** 구단 일정 폼 상태 (날짜/시간은 KST 기준 문자열) */
@@ -6,8 +6,8 @@ export interface ClubEventFormState {
   title: string;
   type: ClubEventType;
   date: string; // YYYY-MM-DD
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm, optional
+  startTime: string; // 입력 중에는 숫자만 있는 값도 허용
+  endTime: string; // 선택 입력
   allDay: boolean;
   location: string;
   description: string;
@@ -88,7 +88,12 @@ export function clubEventFormToPayload(
         : '시작 시간을 입력하거나 종일을 선택하세요.',
     };
   }
-  if (!allDay && form.endTime && form.endTime < form.startTime) {
+  const start = allDay ? '' : normalizeTime(form.startTime);
+  const end = allDay ? '' : normalizeTime(form.endTime);
+  if (!allDay && (!start || (form.endTime && !end))) {
+    return { error: '시간은 00:00부터 23:59까지 입력해 주세요.' };
+  }
+  if (end && end < start) {
     return { error: '종료 시간이 시작 시간보다 빠릅니다.' };
   }
 
@@ -105,8 +110,8 @@ export function clubEventFormToPayload(
     payload: {
       title: isGame ? `vs ${form.opponent.trim()}` : form.title,
       type: form.type,
-      starts_at: toKstIso(form.date, allDay ? '' : form.startTime),
-      ends_at: !allDay && form.endTime ? toKstIso(form.date, form.endTime) : null,
+      starts_at: toKstIso(form.date, start),
+      ends_at: end ? toKstIso(form.date, end) : null,
       all_day: allDay,
       location: form.location,
       description: form.description,

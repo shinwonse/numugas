@@ -33,7 +33,7 @@ import type {
   LineupRecommendResponse,
   PlayerPosition,
 } from '@/types/lineup';
-import { WEEKDAY_LABELS } from '@/lib/calendar-utils';
+import { normalizeTime, WEEKDAY_LABELS } from '@/lib/calendar-utils';
 import { cn } from '@/lib/cn';
 import {
   BarChart3,
@@ -122,7 +122,12 @@ export default function LineupPage() {
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [date, setDate] = useState('');
+  const [day, setDay] = useState('');
+  const [time, setTime] = useState('');
+  const clock = normalizeTime(time);
+  const date = day && clock ? day + 'T' + clock : '';
+  const [dateError, setDateError] = useState(false);
+  const dateFields = useRef<HTMLDivElement>(null);
   const [location, setLocation] = useState('');
   const [league, setLeague] = useState('');
   const [playerImage, setPlayerImage] = useState<string | null>(null);
@@ -179,7 +184,9 @@ export default function LineupPage() {
 
   // 폼 데이터를 state에 적용
   const applyFormData = useCallback((data: LineupFormData) => {
-    setDate(data.date);
+    setDay(data.date.slice(0, 10));
+    setTime(data.date.slice(11, 16));
+    setDateError(false);
     setLocation(data.location);
     setLeague(data.league);
     setStartingPitcher(data.startingPitcher);
@@ -191,8 +198,16 @@ export default function LineupPage() {
     setImageTransform(data.imageTransform);
   }, []);
 
+  function checkDate() {
+    if (date || (!day && !time)) return true;
+    setDateError(true);
+    dateFields.current?.scrollIntoView({ block: 'center' });
+    return false;
+  }
+
   // 라인업 저장 핸들러
   function handleSaveLineup() {
+    if (!checkDate()) return;
     const name = saveName.trim() || undefined;
     saveLineup(getFormData(), name);
     setSaveName('');
@@ -270,7 +285,9 @@ export default function LineupPage() {
   }
 
   function handleReset() {
-    setDate('');
+    setDay('');
+    setTime('');
+    setDateError(false);
     setLocation('');
     setLeague('');
     setPlayerImage(null);
@@ -286,6 +303,7 @@ export default function LineupPage() {
   }
 
   function downloadImage() {
+    if (!checkDate()) return;
     void handleDownloadImage();
   }
 
@@ -390,6 +408,7 @@ export default function LineupPage() {
   }
 
   function openSave() {
+    if (!checkDate()) return;
     setSaveDialogOpen(true);
   }
 
@@ -555,17 +574,24 @@ export default function LineupPage() {
 
               {/* 날짜, 장소, 리그, 이미지 입력 */}
               <div className="space-y-4 mb-6 pb-6 border-b border-white/[0.06]">
-                <div>
-                  <Label htmlFor="date" className="mb-2 block text-sm text-gray-400">
-                    날짜 및 시간
-                  </Label>
-                  <DateTimeField
-                    id="date"
-                    type="datetime-local"
-                    value={date}
-                    onValueChange={setDate}
-                    className={glassInput}
-                  />
+                <div ref={dateFields} className="grid gap-3 min-[410px]:grid-cols-[1fr_36%]">
+                  <div>
+                    <Label htmlFor="date" className="mb-2 block text-sm text-gray-400">
+                      날짜
+                    </Label>
+                    <DateTimeField id="date" type="date" value={day} onValueChange={setDay} className={glassInput} />
+                  </div>
+                  <div>
+                    <Label htmlFor="time" className="mb-2 block text-sm text-gray-400">
+                      시간
+                    </Label>
+                    <DateTimeField id="time" type="time" value={time} onValueChange={setTime} className={glassInput} />
+                  </div>
+                  {dateError && !date && (!!day || !!time) && (
+                    <p className="col-span-full text-xs text-red-400" role="alert">
+                      날짜와 시간을 모두 입력하거나 둘 다 비워 주세요.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="location" className="mb-2 block text-sm text-gray-400">
